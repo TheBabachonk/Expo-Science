@@ -59,12 +59,28 @@ def draw_hand(x, y, scale):
         tx = x + (px * scale)
         ty = y + (py * scale)
 
-        if prev_tx or prev_ty is not None:
+        if prev_tx is not None or prev_ty is not None:
             natural_line(prev_tx, prev_ty, tx, ty)
             pass
 
         prev_tx = tx
         prev_ty = ty
-draw_hand(500, 600, 1)
-natural_line(0, 0, 500, 500)
+
+def draw_circle(x, y, radius):
+    segments = 100
+    points = []
+    for p in range(segments):
+        t = p/segments
+        n_val = noise([p/20]) * (radius * 0.05)
+        angle = t * 2 * math.pi
+        cx = x + math.cos(angle) * radius
+        cy = y + math.sin(angle) * radius
+        cx += math.cos(angle) * n_val
+        cy += math.sin(angle) * n_val
+
+        points.append((cx, cy))
+    draw.line(points, fill="black", width=4 )
+
+natural_line(0,0,500,500)
+draw_circle(500,500, 50)
 canvas.show()
