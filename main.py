@@ -7,6 +7,9 @@ canvas = Image.new("RGBA", size=(1000, 1000), color=(255, 255, 255, 255))
 draw = ImageDraw.Draw(canvas)
 noise = PerlinNoise(octaves=10, seed=42)
 
+def fill_colour(ps, c):
+    draw.polygon(ps, fill=c, outline=None)
+
 def natural_line(ix1, iy1, ix2, iy2):
     points = [(ix1, iy1)]
     dy = iy2-iy1
@@ -43,7 +46,7 @@ def draw_hand(x, y, scale, colour):
         cy = y + (py * scale)
         coords.append((cx, cy))
     
-    draw.polygon(coords, fill=colour, outline=None)
+    fill_colour(coords, colour)
 
     prev_x, prev_y = None, None
     for curr_x, curr_y in coords:
@@ -68,7 +71,7 @@ def draw_circle(x, y, radius, colour):
         cy += math.sin(angle) * n_val
 
         points.append((cx, cy))
-    draw.polygon(points, fill=colour, outline=None)
+    fill_colour(points, colour)
     draw.line(points, fill="black", width=4 )
 
 def draw_curved_line(ix, iy, fx, fy, cx, cy, colour):
@@ -99,7 +102,7 @@ def draw_curved_line(ix, iy, fx, fy, cx, cy, colour):
         final_y = by + math.sin(angle + math.pi/2) * n_val
         
         points.append((final_x, final_y))
-    draw.polygon(points, fill=colour, outline=None)
+    fill_colour(points, colour)
     draw.line(points, fill="black", width=5, joint="round")
 
 draw_curved_line(0,0,400,0,200,700, "green")
