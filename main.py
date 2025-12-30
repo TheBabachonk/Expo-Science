@@ -81,6 +81,35 @@ def draw_circle(x, y, radius):
         points.append((cx, cy))
     draw.line(points, fill="black", width=4 )
 
-natural_line(0,0,500,500)
-draw_circle(500,500, 50)
+def draw_curved_line(ix, iy, fx, fy, cx, cy):
+    points = []
+
+    dx = fx-ix
+    dy = fy-iy
+
+    d = math.sqrt((dx**2)+(dy**2))
+
+    segments = int(d)
+
+    for p in range(segments):
+        t = p/segments
+
+        inv_t = 1 - t
+
+        bx = (inv_t**2 * ix) + (2 * inv_t * t * cx) + (t**2 * fx)
+        by = (inv_t**2 * iy) + (2 * inv_t * t * cy) + (t**2 * fy)
+
+        tx = 2 * (inv_t) * (cx - ix) + 2 * t * (fx - cx)
+        ty = 2 * (inv_t) * (cy - iy) + 2 * t * (fy - cy)
+        angle = math.atan2(ty, tx)
+
+        n_val = noise([p/20])
+
+        final_x = bx + math.cos(angle + math.pi/2) * n_val * 150
+        final_y = by + math.sin(angle + math.pi/2) * n_val * 150
+        
+        points.append((final_x, final_y))
+
+    draw.line(points, fill="black", width=5, joint="round")
+
 canvas.show()
