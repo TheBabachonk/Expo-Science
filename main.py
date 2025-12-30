@@ -105,7 +105,22 @@ def draw_curved_line(ix, iy, fx, fy, cx, cy, colour):
     fill_colour(points, colour)
     draw.line(points, fill="black", width=5, joint="round")
 
+def draw_eye(x, y, height, width, eyec, irisc):
+    half_h = height / 2
+    half_w = width / 2
+    eix = x - half_w
+    efx = x + half_w
+    ecy1 = y - half_h
+    ecy2 = y + half_h
+    eyeradius = height * 0.35
+    draw_curved_line(eix, y, efx, y, x, ecy1, eyec)
+    draw_curved_line(eix, y, efx, y, x, ecy2, eyec)
+    draw_circle(x,y,eyeradius,irisc)
+
+    pass
+
 draw_curved_line(0,0,400,0,200,700, "green")
 draw_circle(50,50,45,"red")
 draw_hand(500, 500,1, "blue")
+draw_eye(500, 500, 100, 200, "white", "black")
 canvas.show()
