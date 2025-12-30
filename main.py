@@ -29,46 +29,35 @@ def natural_line(ix1, iy1, ix2, iy2):
     draw.line(points, fill="black", width=5)
     pass
 
-def draw_hand(x, y, scale):
+def draw_hand(x, y, scale, colour):
     hand_points = [
-        (0, 50),    # Bottom of wrist (center)
-        (-50, 50),  # Bottom-left wrist
-        (-70, 10),  # Thumb base
-        (-100, -10),# Thumb tip
-        (-60, -20), # Thumb web
-        (-50, -80), # Index tip left
-        (-30, -80), # Index tip right
-        (-20, -30), # Web between Index/Middle
-        (-15, -90), # Middle tip left
-        (5, -90),   # Middle tip right
-        (10, -30),  # Web between Middle/Ring
-        (15, -85),  # Ring tip left
-        (35, -85),  # Ring tip right
-        (40, -20),  # Web between Ring/Pinky
-        (50, -60),  # Pinky tip left
-        (65, -60),  # Pinky tip right
-        (70, 20),   # Side of palm
-        (50, 50),
-        (0, 50),
+        (0, 50), (-50, 50), (-70, 10), (-100, -10), (-60, -20), 
+        (-50, -80), (-30, -80), (-20, -30), (-15, -90), (5, -90), 
+        (10, -30), (15, -85), (35, -85), (40, -20), (50, -60), 
+        (65, -60), (70, 20), (50, 50), (0, 50)
     ]
 
-    prev_tx = None
-    prev_ty = None
-
+    coords = []
     for px, py in hand_points:
-        tx = x + (px * scale)
-        ty = y + (py * scale)
+        cx = x + (px * scale)
+        cy = y + (py * scale)
+        coords.append((cx, cy))
+    
+    draw.polygon(coords, fill=colour, outline=None)
 
-        if prev_tx is not None or prev_ty is not None:
-            natural_line(prev_tx, prev_ty, tx, ty)
-            pass
+    prev_x, prev_y = None, None
+    for curr_x, curr_y in coords:
+        if prev_x is not None and prev_y is not None:
+            natural_line(prev_x, prev_y, curr_x, curr_y)
+        
+        prev_x = curr_x
+        prev_y = curr_y
 
-        prev_tx = tx
-        prev_ty = ty
-
-def draw_circle(x, y, radius):
+def draw_circle(x, y, radius, colour):
     segments = 100
     points = []
+
+
     for p in range(segments):
         t = p/segments
         n_val = noise([p/20]) * (radius * 0.05)
@@ -79,9 +68,10 @@ def draw_circle(x, y, radius):
         cy += math.sin(angle) * n_val
 
         points.append((cx, cy))
+    draw.polygon(points, fill=colour, outline=None)
     draw.line(points, fill="black", width=4 )
 
-def draw_curved_line(ix, iy, fx, fy, cx, cy):
+def draw_curved_line(ix, iy, fx, fy, cx, cy, colour):
     points = []
 
     dx = fx-ix
@@ -103,13 +93,16 @@ def draw_curved_line(ix, iy, fx, fy, cx, cy):
         ty = 2 * (inv_t) * (cy - iy) + 2 * t * (fy - cy)
         angle = math.atan2(ty, tx)
 
-        n_val = noise([p/20])
+        n_val = noise([p/200])
 
-        final_x = bx + math.cos(angle + math.pi/2) * n_val * 150
-        final_y = by + math.sin(angle + math.pi/2) * n_val * 150
+        final_x = bx + math.cos(angle + math.pi/2) * n_val
+        final_y = by + math.sin(angle + math.pi/2) * n_val
         
         points.append((final_x, final_y))
-
+    draw.polygon(points, fill=colour, outline=None)
     draw.line(points, fill="black", width=5, joint="round")
 
+draw_curved_line(0,0,400,0,200,700, "green")
+draw_circle(50,50,45,"red")
+draw_hand(500, 500,1, "blue")
 canvas.show()
