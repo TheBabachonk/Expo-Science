@@ -2,13 +2,21 @@ from PIL import Image, ImageDraw
 from perlin_noise import PerlinNoise
 import random
 import math
+import os
 
 canvas = Image.new("RGBA", size=(1000, 1000), color=(255, 255, 255, 255))
 draw = ImageDraw.Draw(canvas)
 noise = PerlinNoise(octaves=10, seed=42)
 
-def fill_colour(ps, c):
-    draw.polygon(ps, fill=c, outline=None)
+def image_picker(folder, x, y, sizex, sizey):
+    files = os.listdir(folder)
+    random_file = random.choice(files)
+    Img = Image.open(os.path.join(folder, random_file))
+    img = Img.resize((sizex, sizey), Image.Resampling.LANCZOS)
+    canvas.paste(img,(x, y), img)
+
+def fill_colour(ps, colour):
+    draw.polygon(ps, fill=colour, outline=None)
 
 def natural_line(ix1, iy1, ix2, iy2):
     points = [(ix1, iy1)]
@@ -32,7 +40,7 @@ def natural_line(ix1, iy1, ix2, iy2):
     draw.line(points, fill="black", width=5)
     pass
 
-def draw_hand(x, y, scale, colour):
+def draw_hand(x, y, scale, handcolour):
     hand_points = [
         (0, 50), (-50, 50), (-70, 10), (-100, -10), (-60, -20), 
         (-50, -80), (-30, -80), (-20, -30), (-15, -90), (5, -90), 
@@ -46,7 +54,7 @@ def draw_hand(x, y, scale, colour):
         cy = y + (py * scale)
         coords.append((cx, cy))
     
-    fill_colour(coords, colour)
+    fill_colour(coords, handcolour)
 
     prev_x, prev_y = None, None
     for curr_x, curr_y in coords:
@@ -56,7 +64,7 @@ def draw_hand(x, y, scale, colour):
         prev_x = curr_x
         prev_y = curr_y
 
-def draw_circle(x, y, radius, colour):
+def draw_circle(x, y, radius, circlecolour):
     segments = 100
     points = []
 
@@ -71,10 +79,10 @@ def draw_circle(x, y, radius, colour):
         cy += math.sin(angle) * n_val
 
         points.append((cx, cy))
-    fill_colour(points, colour)
+    fill_colour(points, circlecolour)
     draw.line(points, fill="black", width=4 )
 
-def draw_curved_line(ix, iy, fx, fy, cx, cy, colour):
+def draw_curved_line(ix, iy, fx, fy, cx, cy, curvecolour):
     points = []
 
     dx = fx-ix
@@ -102,7 +110,7 @@ def draw_curved_line(ix, iy, fx, fy, cx, cy, colour):
         final_y = by + math.sin(angle + math.pi/2) * n_val
         
         points.append((final_x, final_y))
-    fill_colour(points, colour)
+    fill_colour(points, curvecolour)
     draw.line(points, fill="black", width=5, joint="round")
 
 def draw_eye(x, y, height, width, eyec, irisc):
@@ -112,15 +120,16 @@ def draw_eye(x, y, height, width, eyec, irisc):
     efx = x + half_w
     ecy1 = y - half_h
     ecy2 = y + half_h
-    eyeradius = height * 0.35
+    eyeradius = height * 0.1
     draw_curved_line(eix, y, efx, y, x, ecy1, eyec)
     draw_curved_line(eix, y, efx, y, x, ecy2, eyec)
     draw_circle(x,y,eyeradius,irisc)
 
-    pass
-
 draw_curved_line(0,0,400,0,200,700, "green")
 draw_circle(50,50,45,"red")
 draw_hand(500, 500,1, "blue")
-draw_eye(500, 500, 100, 200, "white", "black")
+draw_eye(500, 500, 100, 100, "white", "black")
+image_picker("Assets", 200, 200, 200, 100)
+
 canvas.show()
+input("press enter to exit...")
