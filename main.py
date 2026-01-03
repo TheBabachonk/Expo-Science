@@ -27,7 +27,6 @@ def natural_line(ix1, iy1, ix2, iy2):
     distortionx = random.uniform(0, 10)
     distortiony = random.uniform(0, 10)
 
-    print(distortiony, distortionx)
     for p in range(segments):
         t = p/segments if segments > 0 else 1
         n_val = noise([p/200])
@@ -125,11 +124,42 @@ def draw_eye(x, y, height, width, eyec, irisc):
     draw_curved_line(eix, y, efx, y, x, ecy2, eyec)
     draw_circle(x,y,eyeradius,irisc)
 
+def draw_square(x,y,width, height, squarecolour):
+    half_w = width / 2
+    half_h = height / 2
+    x1 = x - half_w
+    x2 = x + half_w
+    y1 = y - half_h
+    y2 = y + half_h
+    points = [(x1, y1), (x2, y1), (x2, y1), (x2, y2), (x2, y2), (x1, y2), (x1, y2), (x1, y1)]
+
+    fill_colour(points, squarecolour)
+    natural_line(x1, y1, x2, y1)
+    natural_line(x2, y1, x2, y2)
+    natural_line(x2, y2, x1, y2)
+    natural_line(x1, y2, x1, y1)
+    pass
+
+def draw_cross(x, y, width, height):
+    half_w = width/2
+    half_h = height/2
+
+    x1 = x - half_w
+    x2 = x + half_w
+    y1 = y - half_h
+    y2 = y + half_h
+
+    natural_line(x1, y1, x2, y2)
+    natural_line(x2, y1, x1, y2)
+    pass
+
 draw_curved_line(0,0,400,0,200,700, "green")
 draw_circle(50,50,45,"red")
 draw_hand(500, 500,1, "blue")
 draw_eye(500, 500, 100, 100, "white", "black")
 image_picker("Assets", 200, 200, 200, 100)
+draw_square(500, 500, 200, 200, None)
+draw_cross(500, 500, 200, 200)
 
 canvas.show()
 input("press enter to exit...")
