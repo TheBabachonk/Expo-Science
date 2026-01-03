@@ -159,7 +159,7 @@ draw_hand(500, 500,1, "blue")
 draw_eye(500, 500, 100, 100, "white", "black")
 draw_square(500, 500, 200, 200, None)
 draw_cross(500, 500, 200, 200)
-image_picker("Assets\Eyes", random.randint(20, 400), random.randint(20, 400), 200, 200)
+image_picker("Assets\Mouth", random.randint(20, 400), random.randint(20, 400), 200, 200)
 
 canvas.show()
 input("press enter to exit...")
