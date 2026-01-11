@@ -153,13 +153,35 @@ def draw_cross(x, y, width, height):
     natural_line(x2, y1, x1, y2)
     pass
 
+def draw_squaremouth(x, y, lw, lh,lt,lipc,teethc):
+
+    innerlipw = lw-lt
+    innerliph = lh-lt
+    teethlinex1 = x-(innerlipw/2)
+    teethlinex2 = x+(innerlipw/2)
+    teethliney1 = y-(innerliph/2)
+    teethliney2 = y+(innerliph/2)
+    teethlinex = teethlinex2-teethlinex1
+    numberofteeth = random.randint(4, 8)
+
+    draw_square(x, y, lw, lh, lipc)
+    draw_square(x, y, innerlipw, innerliph, teethc)
+    natural_line(teethlinex1, y, teethlinex2, y)
+
+    for n in range(numberofteeth):
+        x = (n*(teethlinex/numberofteeth))+teethlinex1
+        natural_line(x, teethliney1, x, teethliney2)
+
 draw_curved_line(0,0,400,0,200,700, "green")
 draw_circle(50,50,45,"red")
 draw_hand(500, 500,1, "blue")
 draw_eye(500, 500, 100, 100, "white", "black")
 draw_square(500, 500, 200, 200, None)
 draw_cross(500, 500, 200, 200)
-image_picker("Assets\Mouth", random.randint(20, 400), random.randint(20, 400), 200, 200)
+image_picker("Assets\Mouth", random.randint(20, 780), random.randint(20, 780), 200, 200)
+image_picker("Assets\Eyes", random.randint(20, 780), random.randint(20, 780), 200, 200)
+image_picker("Assets\Eyes", random.randint(20, 780), random.randint(20, 780), 200, 200)
+draw_squaremouth(random.uniform(20, 780), random.uniform(20, 780), 200, 200, 30, "pink", "white")
 
 canvas.show()
 input("press enter to exit...")
