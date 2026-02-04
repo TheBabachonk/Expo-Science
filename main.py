@@ -8,6 +8,24 @@ canvas = Image.new("RGBA", size=(1000, 1000), color=(255, 255, 255, 255))
 draw = ImageDraw.Draw(canvas)
 noise = PerlinNoise(octaves=10, seed=42)
 
+def draw_thing_from_coords(x, y, points, colour, scale):
+    coords = []
+    for px, py in points:
+        cx = x + (px * scale)
+        cy = y + (py * scale)
+        coords.append((cx, cy))
+    
+    fill_colour(coords, colour)
+
+    prev_x, prev_y = None, None
+    for curr_x, curr_y in coords:
+        if prev_x is not None and prev_y is not None:
+            natural_line(prev_x, prev_y, curr_x, curr_y)
+        
+        prev_x = curr_x
+        prev_y = curr_y
+    pass
+
 def random_image_picker(folder, x, y, sizex, sizey):
     files = os.listdir(folder)
     random_file = random.choice(files)
@@ -47,21 +65,7 @@ def draw_hand(x, y, scale, handcolour):
         (65, -60), (70, 20), (50, 50), (0, 50)
     ]
 
-    coords = []
-    for px, py in hand_points:
-        cx = x + (px * scale)
-        cy = y + (py * scale)
-        coords.append((cx, cy))
-    
-    fill_colour(coords, handcolour)
-
-    prev_x, prev_y = None, None
-    for curr_x, curr_y in coords:
-        if prev_x is not None and prev_y is not None:
-            natural_line(prev_x, prev_y, curr_x, curr_y)
-        
-        prev_x = curr_x
-        prev_y = curr_y
+    draw_thing_from_coords(x, y, hand_points, handcolour, scale)
 
 def draw_circle(x, y, radius, circlecolour):
     segments = 100
@@ -179,23 +183,8 @@ def draw_nose(x, y, scale, nose_colour):
               (0, -80), (60, -40),
               (80,0), (80, 30),
               (50,50), (0,50)]
-    coords = []
-
-    for px, py in nose_points:
-        cx = x + (px * scale)
-        cy = y + (py * scale)
-        coords.append((cx, cy))
     
-    fill_colour(coords, nose_colour)
-
-    prev_x, prev_y = None, None
-    for curr_x, curr_y in coords:
-        if prev_x is not None and prev_y is not None:
-            natural_line(prev_x, prev_y, curr_x, curr_y)
-        
-        prev_x = curr_x
-        prev_y = curr_y
-    pass
+    draw_thing_from_coords(x, y, nose_points, nose_colour, scale)
 
 def draw_face(x, y, scale):
 
@@ -223,6 +212,10 @@ def draw_face(x, y, scale):
             eye()
             prev_i_x = eye_pos_y
             prev_i_x = eye_pos_x
+        
+
+        nose_list = [lambda : draw_nose(x,y)
+        ]
 
 
     if 0.25 < stress < 0.5:
@@ -247,6 +240,7 @@ def draw_face(x, y, scale):
         face()
         pass
 
-draw_nose(250, 250, 1.0, None)
+draw_hand(250, 250, 1.0, "yellow")
+draw_nose(100, 100, 1.0, "pink")
 canvas.show()
 input("press enter to exit...")
