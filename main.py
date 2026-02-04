@@ -172,6 +172,31 @@ def draw_squaremouth(x, y, lw, lh,lt,lipc,teethc):
         x = (n*(teethlinex/numberofteeth))+teethlinex1
         natural_line(x, teethliney1, x, teethliney2)
 
+def draw_nose(x, y, scale, nose_colour):
+    nose_points = [(0,50), (-50,50),
+              (-80,30), (-80,0), 
+              (-60, -40),(-20, -80),
+              (0, -80), (60, -40),
+              (80,0), (80, 30),
+              (50,50), (0,50)]
+    coords = []
+
+    for px, py in nose_points:
+        cx = x + (px * scale)
+        cy = y + (py * scale)
+        coords.append((cx, cy))
+    
+    fill_colour(coords, nose_colour)
+
+    prev_x, prev_y = None, None
+    for curr_x, curr_y in coords:
+        if prev_x is not None and prev_y is not None:
+            natural_line(prev_x, prev_y, curr_x, curr_y)
+        
+        prev_x = curr_x
+        prev_y = curr_y
+    pass
+
 def draw_face(x, y, scale):
 
     stress = abs(noise([x/500, y/500, random.random()]))*2.5
@@ -183,6 +208,7 @@ def draw_face(x, y, scale):
                      ]
         face = random.choice(face_list)
         face()
+
         eyes = 2
         prev_i_x = x
         prev_i_y = y
@@ -197,6 +223,7 @@ def draw_face(x, y, scale):
             eye()
             prev_i_x = eye_pos_y
             prev_i_x = eye_pos_x
+
 
     if 0.25 < stress < 0.5:
         face_list = [
@@ -220,6 +247,6 @@ def draw_face(x, y, scale):
         face()
         pass
 
-draw_face(250, 250, 1)
+draw_nose(250, 250, 1.0, None)
 canvas.show()
 input("press enter to exit...")
