@@ -8,7 +8,7 @@ canvas = Image.new("RGBA", size=(1000, 1000), color=(255, 255, 255, 255))
 draw = ImageDraw.Draw(canvas)
 noise = PerlinNoise(octaves=10, seed=42)
 
-def image_picker(folder, x, y, sizex, sizey):
+def random_image_picker(folder, x, y, sizex, sizey):
     files = os.listdir(folder)
     random_file = random.choice(files)
     Img = Image.open(os.path.join(folder, random_file))
@@ -172,17 +172,54 @@ def draw_squaremouth(x, y, lw, lh,lt,lipc,teethc):
         x = (n*(teethlinex/numberofteeth))+teethlinex1
         natural_line(x, teethliney1, x, teethliney2)
 
-draw_curved_line(0,0,400,0,200,700, "green")
-draw_circle(50,50,45,"red")
-draw_hand(500, 500,1, "blue")
-draw_eye(500, 500, 100, 100, "white", "black")
-draw_square(500, 500, 200, 200, None)
-draw_cross(500, 500, 200, 200)
-image_picker(r"Assets\Mouth", random.randint(20, 780), random.randint(20, 780), 200, 200)
-image_picker(r"Assets\Eyes", random.randint(20, 780), random.randint(20, 780), 200, 200)
-image_picker(r"Assets\Eyes", random.randint(20, 780), random.randint(20, 780), 200, 200)
-image_picker(r"Assets\Nose", random.randint(20, 780), random.randint(20, 780), 200, 200)
+def draw_face(x, y, scale):
 
+    stress = abs(noise([x/500, y/500, random.random()]))*2.5
+    print(stress)
 
+    if stress < 0.25:
+        face_list = [lambda : draw_circle(x, y, 100*scale, "yellow"),
+                     lambda : draw_square(x, y, 100*scale, 100* scale, "pink")
+                     ]
+        face = random.choice(face_list)
+        face()
+        eyes = 2
+        prev_i_x = x
+        prev_i_y = y
+        for i in range(eyes):
+            eye_pos_y = prev_i_y - (random.randint(20, 45) * scale)
+            eye_pos_x = prev_i_x + (random.randint(-50, 50) * scale)
+            eye_list = [lambda : draw_eye(eye_pos_x, eye_pos_y, 20*scale, 20*scale, "white", "blue"),
+                        lambda : random_image_picker(r"Assets\Eyes", eye_pos_x, eye_pos_y, 20*scale, 20*scale),
+
+            ]      
+            eye = random.choice(eye_list)
+            eye()
+            prev_i_x = eye_pos_y
+            prev_i_x = eye_pos_x
+
+    if 0.25 < stress < 0.5:
+        face_list = [
+            lambda : draw_square(x, y, 500*scale, 500*scale, None), 
+            lambda : random_image_picker(r"Assets\Nose", x, y, 100*scale, 100*scale),
+            lambda : random_image_picker(r"Assets\Eyes", x, y, 100*scale, 100*scale),
+            lambda : random_image_picker(r"Assets\Mouth", x, y, 100*scale, 100*scale),
+            lambda : draw_squaremouth(x, y, 100*scale, 100*scale, 50*scale, "blue", "yellow"),
+            lambda : draw_eye(x, y, 500*scale, 500*scale, "blue", "red")
+        ]
+        face = random.choice(face_list)
+        print(face)
+        face()
+        pass
+
+    if 0.5 < stress < 1.0:
+        face_list = [lambda : draw_hand(x, y, scale, "blue"),
+                     lambda : draw_cross(x, y, 500 * scale, 500 * scale),
+                     ]
+        face = random.choice(face_list)
+        face()
+        pass
+
+draw_face(250, 250, 1)
 canvas.show()
 input("press enter to exit...")
