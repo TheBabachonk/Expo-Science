@@ -1,4 +1,5 @@
 from PIL import Image, ImageDraw
+from PIL import ImageColor
 from perlin_noise import PerlinNoise
 import random
 import math
@@ -7,6 +8,10 @@ import os
 canvas = Image.new("RGBA", size=(1000, 1000), color=(255, 255, 255, 255))
 draw = ImageDraw.Draw(canvas)
 noise = PerlinNoise(octaves=10, seed=42)
+colors = list(ImageColor.colormap.keys())
+
+def random_colour(listofcolours):
+    return random.choice(listofcolours)
 
 def draw_thing_from_coords(x, y, points, colour, scale):
     coords = []
@@ -186,14 +191,33 @@ def draw_nose(x, y, scale, nose_colour):
     
     draw_thing_from_coords(x, y, nose_points, nose_colour, scale)
 
+def draw_circular_mouth(x,y,radius, lipt, lipc, teethc):
+    mouth_radius = radius - lipt
+    mouthline1 = x + mouth_radius
+    mouthline2 = x - mouth_radius
+    a = mouth_radius/((x-mouthline1) * (x-mouthline2))
+    draw_circle(x, y, radius,lipc)
+    draw_circle(x,y, mouth_radius,teethc)
+    natural_line(mouthline1, y, mouthline2, y)
+    numberofteeth = random.randint(4, 8)
+    for n in range(numberofteeth):
+        x = (n*((mouthline2-mouthline1)/numberofteeth))+mouthline1
+        y1 = y - a*((x-mouthline1)*(x-mouthline2))
+        y2 = y + a*((x-mouthline1)*(x-mouthline2))
+        natural_line(x, y1, x, y2)
+        pass
+
+
+    pass
+
 def draw_face(x, y, scale):
 
     stress = abs(noise([x/500, y/500, random.random()]))*2.5
     print(stress)
 
     if stress < 0.25:
-        face_list = [lambda : draw_circle(x, y, 100*scale, "yellow"),
-                     lambda : draw_square(x, y, 100*scale, 100* scale, "pink")
+        face_list = [lambda : draw_circle(x, y, 100*scale, random_colour(colors)),
+                     lambda : draw_square(x, y, 100*scale, 100* scale, random_colour(colors))
                      ]
         face = random.choice(face_list)
         face()
@@ -204,7 +228,7 @@ def draw_face(x, y, scale):
         for i in range(eyes):
             eye_pos_y = prev_i_y - (random.randint(20, 45) * scale)
             eye_pos_x = prev_i_x + (random.randint(-50, 50) * scale)
-            eye_list = [lambda : draw_eye(eye_pos_x, eye_pos_y, 20*scale, 20*scale, "white", "blue"),
+            eye_list = [lambda : draw_eye(eye_pos_x, eye_pos_y, 20*scale, 20*scale, random_colour(colors), random_colour(colors)),
                         lambda : random_image_picker(r"Assets\Eyes", eye_pos_x, eye_pos_y, 20*scale, 20*scale),
 
             ]      
@@ -213,19 +237,30 @@ def draw_face(x, y, scale):
             prev_i_x = eye_pos_y
             prev_i_x = eye_pos_x
         
+        mouth_pos_y = y + (random.randint(20, 45))
+        mouth_pos_x = x + (random.randint(-20, 20))
+        mouth_list = [lambda : draw_squaremouth(mouth_pos_x, mouth_pos_y, 60, 60, 15, random_colour(colors), random_colour(colors)),
+                      lambda : random_image_picker(r"Assets\Mouth", mouth_pos_x, mouth_pos_y, 40*scale, 40*scale)
+                      ]
+        mouth = random.choice(mouth_list)
+        mouth()
 
-        nose_list = [lambda : draw_nose(x,y)
+        nose_list = [lambda : draw_nose(x+(random.uniform(-30,30)*scale),y+(random.uniform(-30,30)*scale), scale*0.25, random_colour(colors)),
+                     lambda : random_image_picker(r"Assets\Nose",x+(random.randint(-30,30)*scale), y+(random.randint(-30,30)*scale), 40*scale, 40*scale),                
         ]
+        nose = random.choice(nose_list)
+        nose()
+        
 
 
     if 0.25 < stress < 0.5:
         face_list = [
-            lambda : draw_square(x, y, 500*scale, 500*scale, None), 
+            lambda : draw_square(x, y, 100*scale, 100*scale, random_colour(colors)), 
             lambda : random_image_picker(r"Assets\Nose", x, y, 100*scale, 100*scale),
             lambda : random_image_picker(r"Assets\Eyes", x, y, 100*scale, 100*scale),
             lambda : random_image_picker(r"Assets\Mouth", x, y, 100*scale, 100*scale),
-            lambda : draw_squaremouth(x, y, 100*scale, 100*scale, 50*scale, "blue", "yellow"),
-            lambda : draw_eye(x, y, 500*scale, 500*scale, "blue", "red")
+            lambda : draw_squaremouth(x, y, 100*scale, 100*scale, 50*scale, random_colour(colors), random_colour(colors)),
+            lambda : draw_eye(x, y, 100*scale, 100*scale, "blue", "red"),
         ]
         face = random.choice(face_list)
         print(face)
@@ -233,14 +268,13 @@ def draw_face(x, y, scale):
         pass
 
     if 0.5 < stress < 1.0:
-        face_list = [lambda : draw_hand(x, y, scale, "blue"),
+        face_list = [lambda : draw_hand(x, y, scale, random_colour(colors)),
                      lambda : draw_cross(x, y, 500 * scale, 500 * scale),
                      ]
         face = random.choice(face_list)
         face()
         pass
 
-draw_hand(250, 250, 1.0, "yellow")
-draw_nose(100, 100, 1.0, "pink")
+draw_circular_mouth(500, 500, 50, 20, random_colour(colors), random_colour(colors))
 canvas.show()
 input("press enter to exit...")
