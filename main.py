@@ -36,7 +36,7 @@ def random_image_picker(folder, x, y, sizex, sizey):
     random_file = random.choice(files)
     Img = Image.open(os.path.join(folder, random_file))
     img = Img.resize((sizex, sizey), Image.Resampling.LANCZOS)
-    canvas.paste(img,(x, y), img)
+    canvas.paste(img,(x-(sizex//2), y-(sizey//2)), img)
 
 def fill_colour(ps, colour):
     draw.polygon(ps, fill=colour, outline=None)
@@ -208,8 +208,6 @@ def draw_circular_mouth(x,y,radius, lipt, lipc, teethc):
         pass
 
 
-    pass
-
 def draw_face(x, y, scale):
 
     stress = abs(noise([x/500, y/500, random.random()]))*2.5
@@ -226,8 +224,11 @@ def draw_face(x, y, scale):
         prev_i_x = x
         prev_i_y = y
         for i in range(eyes):
-            eye_pos_y = prev_i_y - (random.randint(20, 45) * scale)
-            eye_pos_x = prev_i_x + (random.randint(-50, 50) * scale)
+            eye_pos_y = prev_i_y - (random.randint(20, 35) * scale)
+            eye_x_pos = [ prev_i_x + (random.randint(-30, -20) * scale),
+                         prev_i_x + (random.randint(20, 30) * scale)
+            ]
+            eye_pos_x = random.choice(eye_x_pos)
             eye_list = [lambda : draw_eye(eye_pos_x, eye_pos_y, 20*scale, 20*scale, random_colour(colors), random_colour(colors)),
                         lambda : random_image_picker(r"Assets\Eyes", eye_pos_x, eye_pos_y, 20*scale, 20*scale),
 
@@ -237,16 +238,17 @@ def draw_face(x, y, scale):
             prev_i_x = eye_pos_y
             prev_i_x = eye_pos_x
         
-        mouth_pos_y = y + (random.randint(20, 45))
-        mouth_pos_x = x + (random.randint(-20, 20))
+        mouth_pos_y = (y+30) + (random.randint(-5, 5))
+        mouth_pos_x = x + (random.randint(0, 30))
         mouth_list = [lambda : draw_squaremouth(mouth_pos_x, mouth_pos_y, 60, 60, 15, random_colour(colors), random_colour(colors)),
-                      lambda : random_image_picker(r"Assets\Mouth", mouth_pos_x, mouth_pos_y, 40*scale, 40*scale)
+                      lambda : random_image_picker(r"Assets\Mouth", mouth_pos_x, mouth_pos_y, 40*scale, 40*scale),
+                      lambda : draw_circular_mouth(mouth_pos_x, mouth_pos_y, 30, 10, random_colour(colors), random_colour(colors))
                       ]
         mouth = random.choice(mouth_list)
         mouth()
 
-        nose_list = [lambda : draw_nose(x+(random.uniform(-30,30)*scale),y+(random.uniform(-30,30)*scale), scale*0.25, random_colour(colors)),
-                     lambda : random_image_picker(r"Assets\Nose",x+(random.randint(-30,30)*scale), y+(random.randint(-30,30)*scale), 40*scale, 40*scale),                
+        nose_list = [lambda : draw_nose(x+(random.uniform(-5,5)*scale),y+(random.uniform(-5,5)*scale), scale*0.25, random_colour(colors)),
+                     lambda : random_image_picker(r"Assets\Nose",x+(random.randint(-5,5)*scale), y+(random.randint(-5,5)*scale), 40*scale, 40*scale),                
         ]
         nose = random.choice(nose_list)
         nose()
@@ -275,6 +277,6 @@ def draw_face(x, y, scale):
         face()
         pass
 
-draw_circular_mouth(500, 500, 50, 20, random_colour(colors), random_colour(colors))
+draw_face(500, 500, 1)
 canvas.show()
 input("press enter to exit...")
