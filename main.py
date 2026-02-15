@@ -9,6 +9,37 @@ canvas = Image.new("RGBA", size=(1000, 1000), color=(255, 255, 255, 255))
 draw = ImageDraw.Draw(canvas)
 noise = PerlinNoise(octaves=10, seed=42)
 colors = list(ImageColor.colormap.keys())
+z_offset = random.random()
+
+
+features = {"eyes" : [lambda x,y,s,size : draw_eye(x, y, size*s, size*s, random_colour(colors), random_colour(colors)),
+                      lambda x,y,s,size : random_image_picker(r"Assets\Eyes", x, y, int(size*s), int(size*s)),
+                      lambda x,y,s,size : draw_cross(x, y, size*s, size*s),
+                      lambda x,y,s,size : draw_square(x, y, size*s, size*s, random_colour(colors)),
+                      lambda x,y,s,size : draw_circle(x, y, (size/2)*s, random_colour(colors))],
+                      
+            "mouths" : [lambda x,y,s,size : draw_circular_mouth(x, y, (size/2)*s, 10*s, random_colour(colors), random_colour(colors)),
+                        lambda x,y,s,size : draw_squaremouth(x, y, size*s, size*s, 15*s, random_colour(colors), random_colour(colors)),
+                        lambda x,y,s,size : random_image_picker(r"Assets\Mouth", x, y, int(size*s), int(size*s))],
+
+            "noses" : [lambda x,y,s,size : draw_nose(x,y,(size/5)/s,random_colour(colors)),
+                       lambda x,y,s,size : random_image_picker(r"Assets\Nose", x, y, int(size*s), int(size*s))],
+
+            "heads" : [lambda x,y,s,size : draw_circle(x,y,(size/2)*s,random_colour(colors)),
+                       lambda x,y,s,size : draw_square(x,y, size*s, size*s, random_colour(colors))
+            ],
+
+            "random" : [lambda x,y,s,size : draw_eye(x, y, size*s, size*s, random_colour(colors), random_colour(colors)),
+                       lambda x,y,s,size : random_image_picker(r"Assets\Eyes", x, y, int(size*s), int(size*s)),
+                       lambda x,y,s,size : draw_cross(x, y, size*s, size*s),
+                       lambda x,y,s,size : draw_square(x, y, size*s, size*s, random_colour(colors)),
+                       lambda x,y,s,size : draw_circle(x, y,(size/2)*s, random_colour(colors)), 
+                       lambda x,y,s,size : draw_circular_mouth(x, y, (size/2)*s, (size/random.uniform(1.1, 4.0))*s, random_colour(colors), random_colour(colors)),
+                       lambda x,y,s,size : draw_squaremouth(x, y, size*s, size*s, size*s, random_colour(colors), random_colour(colors)),
+                       lambda x,y,s,size : random_image_picker(r"Assets\Mouth", x, y, int(size*s), int(size*s)),
+                       lambda x,y,s,size : draw_nose(x,y,((size/5)/s)/100,random_colour(colors)),
+                       lambda x,y,s,size : random_image_picker(r"Assets\Nose", x, y, int(size*s), int(size*s))]
+                       }
 
 def random_colour(listofcolours):
     return random.choice(listofcolours)
@@ -36,7 +67,7 @@ def random_image_picker(folder, x, y, sizex, sizey):
     random_file = random.choice(files)
     Img = Image.open(os.path.join(folder, random_file))
     img = Img.resize((sizex, sizey), Image.Resampling.LANCZOS)
-    canvas.paste(img,(x-(sizex//2), y-(sizey//2)), img)
+    canvas.paste(img, (int(x - sizex // 2), int(y - sizey // 2)), img)
 
 def fill_colour(ps, colour):
     draw.polygon(ps, fill=colour, outline=None)
@@ -207,75 +238,101 @@ def draw_circular_mouth(x,y,radius, lipt, lipc, teethc):
         natural_line(x, y1, x, y2)
         pass
 
+def draw_square_ear(x, y, scale, earcolour):
+    x1 = x - (50*scale)
+    x2 = x + (50*scale)
+    x3 = x + (33*scale)
+    y1 = y - (100*scale)
+    y2 = y + (100*scale)
+    y3 = y2 - (50*scale)
+    y4 = y1 + (33*scale)
+    points = [(x1, y1), (x2, y1), (x2, y2), (x1, y2)]
+
+    fill_colour(points, earcolour)
+
+    natural_line(x1, y1, x2, y1)
+    natural_line(x2, y1, x2, y2)
+    natural_line(x2, y2, x1, y2)
+    natural_line(x1, y2, x1, y3)
+    natural_line(x1, y3, x3, y3)
+    natural_line(x3, y3, x3, y4)
+    natural_line(x3, y4, x1, y4)
+
 
 def draw_face(x, y, scale):
 
-    stress = abs(noise([x/500, y/500, random.random()]))*2.5
+    stress = abs(noise([x/500, y/500, z_offset]))*1.5
     print(stress)
 
-    if stress < 0.25:
-        face_list = [lambda : draw_circle(x, y, 100*scale, random_colour(colors)),
-                     lambda : draw_square(x, y, 100*scale, 100* scale, random_colour(colors))
-                     ]
-        face = random.choice(face_list)
-        face()
-
-        eyes = 2
-        prev_i_x = x
-        prev_i_y = y
-        for i in range(eyes):
-            eye_pos_y = prev_i_y - (random.randint(20, 35) * scale)
-            eye_x_pos = [ prev_i_x + (random.randint(-30, -20) * scale),
-                         prev_i_x + (random.randint(20, 30) * scale)
-            ]
-            eye_pos_x = random.choice(eye_x_pos)
-            eye_list = [lambda : draw_eye(eye_pos_x, eye_pos_y, 20*scale, 20*scale, random_colour(colors), random_colour(colors)),
-                        lambda : random_image_picker(r"Assets\Eyes", eye_pos_x, eye_pos_y, 20*scale, 20*scale),
-
-            ]      
-            eye = random.choice(eye_list)
-            eye()
-            prev_i_x = eye_pos_y
-            prev_i_x = eye_pos_x
-        
-        mouth_pos_y = (y+30) + (random.randint(-5, 5))
-        mouth_pos_x = x + (random.randint(0, 30))
-        mouth_list = [lambda : draw_squaremouth(mouth_pos_x, mouth_pos_y, 60, 60, 15, random_colour(colors), random_colour(colors)),
-                      lambda : random_image_picker(r"Assets\Mouth", mouth_pos_x, mouth_pos_y, 40*scale, 40*scale),
-                      lambda : draw_circular_mouth(mouth_pos_x, mouth_pos_y, 30, 10, random_colour(colors), random_colour(colors))
-                      ]
-        mouth = random.choice(mouth_list)
-        mouth()
-
-        nose_list = [lambda : draw_nose(x+(random.uniform(-5,5)*scale),y+(random.uniform(-5,5)*scale), scale*0.25, random_colour(colors)),
-                     lambda : random_image_picker(r"Assets\Nose",x+(random.randint(-5,5)*scale), y+(random.randint(-5,5)*scale), 40*scale, 40*scale),                
-        ]
-        nose = random.choice(nose_list)
-        nose()
-        
-
-
-    if 0.25 < stress < 0.5:
-        face_list = [
-            lambda : draw_square(x, y, 100*scale, 100*scale, random_colour(colors)), 
-            lambda : random_image_picker(r"Assets\Nose", x, y, 100*scale, 100*scale),
-            lambda : random_image_picker(r"Assets\Eyes", x, y, 100*scale, 100*scale),
-            lambda : random_image_picker(r"Assets\Mouth", x, y, 100*scale, 100*scale),
-            lambda : draw_squaremouth(x, y, 100*scale, 100*scale, 50*scale, random_colour(colors), random_colour(colors)),
-            lambda : draw_eye(x, y, 100*scale, 100*scale, "blue", "red"),
-        ]
-        face = random.choice(face_list)
-        print(face)
-        face()
+    neye_offset_x = 25
+    neye_offset_y = 25
+    nmouth_offset_y = 30
+    nmouth_offset_x = 0
+    nnose_offset_x = 0
+    nnose_offset_y = 0
+    if stress < 0:
+        # perfect
+        chaos_range = (0,0)
+        numberofeyes = 2
+        eye_shit = 1
+        eye_size = 40
+        mouth_size = 120
+        nose_size = 80
+        head_size = 200
+        mouths = "mouths"
+        noses = "noses"
+        eyes = "eyes"
+        heads = "heads"
+    if stress < 0:
+        #starting to get weird
+        chaos_range = (5, 10)
+        numberofeyes = 2
+        eye_shit = random.choice([-1,1])
+        eye_size = 40
+        mouth_size = 120
+        nose_size = 80
+        head_size = 200
+        mouths = "mouths"
+        noses = "noses"
+        eyes = "eyes"
+        heads = "heads"
+        pass
+    if stress < 1.0:
+        #wierdo
+        chaos_range = (0,0)
+        numberofeyes = 2
+        eye_shit = random.choice([-1,1])
+        eye_size = 40
+        mouth_size = 120
+        nose_size = 80
+        head_size = 200
+        mouths = "random"
+        noses = "random"
+        eyes = "random"
+        heads = "random"
         pass
 
-    if 0.5 < stress < 1.0:
-        face_list = [lambda : draw_hand(x, y, scale, random_colour(colors)),
-                     lambda : draw_cross(x, y, 500 * scale, 500 * scale),
-                     ]
-        face = random.choice(face_list)
-        face()
-        pass
+
+
+    face = random.choice(features[heads])
+    face(x, y, scale, head_size)
+
+    mouth_offset_x = (random.uniform(*chaos_range)*scale) * random.choice([-1, 1])
+    mouth_offset_y = (random.uniform(*chaos_range)*scale) * random.choice([-1, 1])
+    mouth = random.choice(features[mouths])
+    mouth((x+nmouth_offset_x)+mouth_offset_x, (y+nmouth_offset_y)+mouth_offset_y, scale, mouth_size)
+
+    nose_offset_x = (random.uniform(*chaos_range)*scale) * random.choice([-1, 1])
+    nose_offset_y = (random.uniform(*chaos_range)*scale) * random.choice([-1, 1])
+    nose = random.choice(features[noses])
+    nose((x+nnose_offset_x)+nose_offset_x, (y+nnose_offset_y)+nose_offset_y, scale, nose_size)
+
+    for i in range(numberofeyes):
+        eye_offset_x = (random.uniform(*chaos_range)*scale) * random.choice([-1, 1])
+        eye_offset_y = (random.uniform(*chaos_range)*scale) * random.choice([-1, 1])
+        eye = random.choice(features[eyes])
+        eye((x+(neye_offset_x*eye_shit))+eye_offset_x, (y-neye_offset_y)+eye_offset_y, scale, eye_size)
+        eye_shit *= -1
 
 draw_face(500, 500, 1)
 canvas.show()
