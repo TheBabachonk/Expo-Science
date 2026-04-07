@@ -14,10 +14,20 @@ def get_stress(x, y):
 def random_colour(listofcolours):
     return random.choice(listofcolours)
 
+canvas_width = 600
+canvas_height = 600
+canvas_colour = "white"
 colors = list(ImageColor.colormap.keys())
-canvas = Image.new("RGBA", size=(1000, 1000), color="white")
+canvas = Image.new("RGBA", size=(canvas_width, canvas_height), color=canvas_colour)
 draw = ImageDraw.Draw(canvas)
 noise = PerlinNoise(octaves=random.randint(1, 10), seed=random.randint(0, 1000))
+
+def clear_canvas():
+    global canvas, draw, noise, z_offset
+    canvas = Image.new("RGBA", size=(canvas_width, canvas_height), color=canvas_colour)
+    draw = ImageDraw.Draw(canvas)
+    z_offset = random.random()
+    noise = PerlinNoise(octaves=random.randint(1, 10), seed=random.randint(0, 1000))
 
 def draw_thing_from_coords(x, y, points, colour, scalex, scaley, linet, linecolour, mirror=False):
     coords = []
@@ -51,7 +61,7 @@ def random_image_picker(folder, x, y, sizex, sizey):
     files = os.listdir(folder)
     random_file = random.choice(files)
     Img = Image.open(os.path.join(folder, random_file))
-    img = Img.resize((sizex, sizey), Image.Resampling.LANCZOS)
+    img = Img.resize((max(0, int(sizex)), max(0, int(sizey))), Image.Resampling.LANCZOS)
     canvas.paste(img, (int(x - sizex // 2), int(y - sizey // 2)), img)
 
 
@@ -142,7 +152,7 @@ def natural_line(ix1, iy1, ix2, iy2, colour=None, linerange=5, angle=0):
         points.append((cx, cy))
 
     draw.line(points, fill=colour, width=linerange)
-
+#redo coordinates so its more sclalbele sum coords needs to be 1
 def draw_hand(x, y, scalex, scaley, handcolour, linet, linecolour=None):
     hand_points = [
         (0, 50), (-50, 50), (-70, 10), (-100, -10), (-60, -20), 
@@ -186,7 +196,7 @@ def draw_curved_line(ix, iy, fx, fy, cx, cy, curvecolour, linet, linecolour=None
         natural_line(points[i][0], points[i][1], points[i+1][0], points[i+1][1], linecolour, random.randint(*linet), 0)
 
 def draw_circular_shape(x, y, rx, ry, colour=None, linet=(5,5), linecolour="black"):
-    segemnts = 100
+    segemnts = 20
     points = []
     for i in range(segemnts):
         t = i/segemnts
@@ -199,7 +209,7 @@ def draw_circular_shape(x, y, rx, ry, colour=None, linet=(5,5), linecolour="blac
     for i in range(len(points)-1):
         natural_line(points[i][0], points[i][1], points[i+1][0], points[i+1][1], linecolour, random.randint(*linet), 0)
 
-def draw_eye(x, y, height, width, eyec, irisc, linet, linecolour=None):
+def draw_eye(x, y, height, width, irirs_h, iris_w, eyec, irisc, linet, linecolour=None):
     stress = get_stress(x, y)
     if stress < 0.5:
         half_w = width / 2
@@ -211,10 +221,9 @@ def draw_eye(x, y, height, width, eyec, irisc, linet, linecolour=None):
     efx = x + half_w
     ecy1 = y - half_h
     ecy2 = y + half_h
-    eyeradius = height * 0.1
     draw_curved_line(eix, y, efx, y, x, ecy1, eyec, linet, linecolour)
     draw_curved_line(eix, y, efx, y, x, ecy2, eyec, linet, linecolour)
-    draw_circular_shape(x,y,eyeradius, eyeradius, irisc, linet)
+    draw_circular_shape(x,y, irirs_h, iris_w, irisc, linet)
 
 def draw_square(x,y,width, height, squarecolour, linet, linecolour=None):
     stress = get_stress(x, y)
@@ -267,14 +276,9 @@ def draw_squaremouth(x, y, lw, lh, lt, lipc, teethc, linet, linecolour=None):
         natural_line(tx, teethliney1, tx, teethliney2, linecolour, random.randint(*linet), 0)
 
 def draw_nose(x, y, scalex, scaley, nose_colour, linet, mirror=False, linecolour=None):
-    nose_points = [(0,50), (-50,50),
-              (-80,30), (-80,0),
-              (-60, -40),(-20, -80),
-              (0, -80), (60, -40),
-              (80,0), (80, 30),
-              (50,50), (0,50)]
+    nose_points = [(0.25, -0.5), (0.375, -0.25), (0.5, 0), (0.5, 0.25), (0.25, 0.5), (-0.25, 0.5), (-0.5, 0.25), (-0.5, 0), (-0.375, -0.25), (-0.25, -0.5)]
     
-    draw_thing_from_coords(x, y, nose_points, nose_colour, scalex, scaley, linet, linecolour)
+    draw_thing_from_coords(x, y, nose_points, nose_colour, scalex, scaley, linet, linecolour, mirror)
 
 def draw_circular_mouth(x,y,radiusx, radiusy, nt, lipt, lipc, teethc, linet, linecolour=None):
 
@@ -305,13 +309,13 @@ def draw_square_ear(x, y, scalex, scaley, earcolour, linet, mirror=False, lineco
         a = -1
     else:
         a = 1
-    x1 = x - a*(50*scalex)
-    x2 = x + a*(50*scalex)
-    x3 = x + a*(33*scalex)
-    y1 = y - (100*scaley)
-    y2 = y + (100*scaley)
-    y3 = y2 - (50*scaley)
-    y4 = y1 + (33*scaley)
+    x1 = x - a*(scalex/2)
+    x2 = x + a*(scalex/2)
+    x3 = x + a*(scalex*0.33)
+    y1 = y - (scaley/2)
+    y2 = y + (scaley/2)
+    y3 = y2 - (scaley*0.33)
+    y4 = y1 + (scaley*0.33)
     points = [(x1, y1), (x2, y1), (x2, y2), (x1, y2)]
 
 
@@ -325,13 +329,13 @@ def draw_square_ear(x, y, scalex, scaley, earcolour, linet, mirror=False, lineco
     natural_line(x3, y3, x3, y4, linecolour, random.randint(*linet), 0)
     natural_line(x3, y4, x1, y4, linecolour, random.randint(*linet), 0)
 
-def draw_square_eye(x, y, height, width, iris_size, irisc, eyec, linet, linecolour=None):
+def draw_square_eye(x, y, height, width, iris_h, iris_w, irisc, eyec, linet, linecolour=None):
     draw_square(x, y, width, height, eyec, linet, linecolour)
-    draw_square(x, y, width-iris_size, height-iris_size, irisc, linet, linecolour)
+    draw_square(x, y, iris_w, iris_h, irisc, linet, linecolour)
 
-def draw_circle_eye(x, y, sizex, sizey, iris_size, irisc, eyec, linet, linecolour=None):
+def draw_circle_eye(x, y, sizex, sizey, iris_h, iris_w, irisc, eyec, linet, linecolour=None):
     draw_circular_shape(x, y, sizex/2, sizey/2, eyec, linet, linecolour)
-    draw_circular_shape(x, y, (sizex/2)-iris_size, (sizey/2)-iris_size, irisc, linet, linecolour)
+    draw_circular_shape(x, y, iris_w, iris_h, irisc, linet, linecolour)
 
 def draw_parabolic_hair(x,y,sizex,sizey,hairdensity,hairlength, linet, linecolour=None):
     a1 = x+(sizex/2)
@@ -371,27 +375,11 @@ def draw_square_hair(x, y, sizex, sizey, hairlength, hairdensity, linet, linecol
         natural_line(hx, hy, hx, hy-hairlength, linecolour, random.randint(*linet), 0)
     pass
 
-def draw_circular_shape(x, y, rx, ry, colour=None, linet=(5,5), linecolour="black"):
-    segemnts = 100
-    points = []
-    for i in range(segemnts):
-        t = i/segemnts
-        angle = t * 2 * math.pi
-        ex = x + rx * math.cos(angle)
-        ey = y + ry * math.sin(angle)
-        points.append((ex, ey))
-        pass
-    fill_colour(points, colour, get_stress(x,y))
-    for i in range(len(points)-1):
-        natural_line(points[i][0], points[i][1], points[i+1][0], points[i+1][1], linecolour, random.randint(*linet), 0)
-
 
 
 def draw_face(x,y, sx, sy):
     stress = get_stress(x,y)
     print(stress)
-
-    sizem = ((sx+sy)*0.5)/2
 
     faces = []
     mouths = []
@@ -494,46 +482,82 @@ def draw_face(x,y, sx, sy):
         "#6A4E42",  # hazel-ish (warm brown)
     ]
 
-    if stress < 1.0:
+    if stress < 0.1:
         linet = (5,5)
         linecolour = "black"
         skintone = random_colour(skintones)
         iristone = random_colour(iristones)
-        faces = [lambda : draw_square(x, y, sx, sy, skintone, linet, linecolour),
-                 lambda : draw_circular_shape(x, y, sx/2, sy/2, skintone, linet, linecolour)]
+        head_size_x = sx*random.uniform(0.6, 1.5)
+        head_size_y = sy*random.uniform(0.6, 1.5)
+        ear_size_x = sx*random.uniform(0.1, 0.33)
+        ear_size_y = sy*random.uniform(0.3, 0.5)
+        faces = [lambda x, y, sizex, sizey: draw_square(x, y, sizex, sizey, skintone, linet, linecolour),
+                 lambda x, y, sizex, sizey: draw_circular_shape(x, y, sizex/2, sizey/2, skintone, linet, linecolour)]
         
-        mouths = [lambda : draw_circular_mouth(x, (y+(sy/2)), (sx/2)*0.75, sy*0.25, random.randint(4, 10), sx*0.15, random_colour(liptones), random_colour(teethtones), linet, linecolour),
-                  lambda : draw_squaremouth(x, (y+(sy/2)), sx*0.75, sy*0.33, sx*0.15, random_colour(liptones), random_colour(teethtones), linet, linecolour)]
+        mouths = [lambda x, y, sizex, sizey: draw_circular_mouth(x, y, sizex/2, sizey/2, random.randint(4, 10), head_size_x*0.15, random_colour(liptones), random_colour(teethtones), linet, linecolour),
+                  lambda x, y, sizex, sizey: draw_squaremouth(x, y, sizex, sizey, head_size_x*0.15, random_colour(liptones), random_colour(teethtones), linet, linecolour)]
         
-        noses = [lambda : draw_nose(x, (y+(sy/2)*0.25), sx*0.0025, sy*0.0025, skintone, linet, False, "black")]
+        noses = [lambda x, y, sizex, sizey: draw_nose(x, y, sizex, sizey, skintone, linet, False, "black")]
 
-        eyes = [lambda x, y: draw_eye(x, y, sy*random.uniform(0.15, 0.3), sx*random.uniform(0.15, 0.3), random_colour(scleratones), iristone, linet, linecolour)]
+        eyes = [lambda x, y, sizex, sizey: draw_eye(x, y, sizex, sizey, sizey*random.uniform(0.1, 0.3), sizey*random.uniform(0.1, 0.3), random_colour(scleratones), iristone, linet, linecolour)]
 
-        ears = [lambda x, mirror: draw_square_ear(x, y, sx*0.0025, sy*0.0025, skintone, linet, mirror, linecolour)]
+        ears = [lambda x, y, mirror, sizex, sizey: draw_square_ear(x, y, sizex, sizey, skintone, linet, mirror, linecolour)]
 
-        hairs = [lambda : draw_parabolic_hair(x,y,sx/2, sy/2, random.randint(20, 100), random.uniform(sy*0.25, sy*0.75), linet, random_colour(hairtones)),
-                 lambda : draw_circular_hair(x, y, sx/2, sy/2, random.randint(20, 100), random.uniform(sy*0.25, sy*0.75), linet, random_colour(hairtones)),
-                 lambda : draw_square_hair(x, y, sx*0.25, sy/2, random.uniform(sy*0.25, sy*0.75), random.randint(20, 100), linet, random_colour(hairtones)),
-                 lambda : draw_square_hair(x, y, sx, sy/2, random.uniform(sy*0.25, sy*0.75), random.randint(20, 100), linet, random_colour(hairtones))]
+        hairs = [lambda x,y, sizex, sizey: draw_parabolic_hair(x,y, sizex/2, sizey/2, random.randint(20, 100), random.uniform(head_size_y*0.25, head_size_y*0.75), linet, random_colour(hairtones)),
+                 lambda x, y, sizex, sizey: draw_circular_hair(x, y, sizex/2, sizey/2, random.randint(20, 100), random.uniform(head_size_y*0.25, head_size_y*0.75), linet, random_colour(hairtones)),
+                 lambda x, y, sizex, sizey: draw_square_hair(x, y, sizex*0.25, sizey/2, random.uniform(head_size_y*0.25, head_size_y*0.75), random.randint(20, 100), linet, random_colour(hairtones)),
+                 lambda x, y, sizex, sizey: draw_square_hair(x, y, sizex, sizey/2, random.uniform(head_size_y*0.25, head_size_y*0.75), random.randint(20, 100), linet, random_colour(hairtones))]
+        pass
+
+    if 0.1 <stress < 1.0:
+        linet = (5,5)
+        linecolour = "black"
+        skintone = random_colour(skintones)
+        iristone = random_colour(iristones)
+        head_size_x = sx*random.uniform(0.6, 1.5)
+        head_size_y = sy*random.uniform(0.6, 1.5)
+        ear_size_x = sx*random.uniform(0.1, 0.33)
+        ear_size_y = sy*random.uniform(0.3, 0.5)
+        faces = [lambda x, y, sizex, sizey: draw_square(x, y, sizex, sizey, skintone, linet, linecolour),
+                 lambda x, y, sizex, sizey: draw_circular_shape(x, y, sizex/2, sizey/2, skintone, linet, linecolour)]
+        
+        mouths = [lambda x, y, sizex, sizey: draw_circular_mouth(x, y, sizex/2, sizey/2, random.randint(4, 10), head_size_x*0.15, random_colour(liptones), random_colour(teethtones), linet, linecolour),
+                  lambda x, y, sizex, sizey: draw_squaremouth(x, y, sizex, sizey, head_size_x*0.15, random_colour(liptones), random_colour(teethtones), linet, linecolour),
+                  lambda x, y, sizex, sizey: draw_curved_line(x-(sizex/2), y, x+(sizex/2), y, x, y+(sizey/2), random_colour(liptones), linet, linecolour),
+                  lambda x, y, sizex, sizey: random_image_picker(r"Assets\Bodyparts\Mouth", x, y, sizex, sizey)]
+        
+        noses = [lambda x, y, sizex, sizey: draw_nose(x, y, sizex, sizey, skintone, linet, False, "black"),
+                 lambda x, y, sizex, sizey: random_image_picker(r"Assets\Bodyparts\Nose", x, y, sizex, sizey)]
+
+        eyes = [lambda x, y, sizex, sizey: draw_eye(x, y, sizex, sizey, sizex*random.uniform(0.1, 0.6), sizey*random.uniform(0.1, 0.6), random_colour(scleratones), iristone, linet, linecolour),
+                lambda x, y, sizex, sizey: draw_square_eye(x, y, sizex, sizey, sizex*random.uniform(0.1, 0.6), sizey*random.uniform(0.1, 0.6), random_colour(scleratones), iristone, linet, linecolour),
+                lambda x, y, sizex, sizey: draw_circle_eye(x, y, sizex/2, sizey/2, sizex*random.uniform(0.1, 0.6), sizey*random.uniform(0.1, 0.6), random_colour(scleratones), iristone, linet, linecolour),
+                lambda x, y, sizex, sizey: random_image_picker(r"Assets\Bodyparts\Eyes", x, y, sizex, sizey)]
+
+        ears = [lambda x, y, mirror, sizex, sizey: draw_square_ear(x, y, sizex, sizey, skintone, linet, mirror, linecolour)]
+
+        hairs = [lambda x,y, sizex, sizey: draw_parabolic_hair(x,y, sizex/2, sizey/2, random.randint(20, 100), random.uniform(head_size_y*0.25, head_size_y*0.75), linet, random_colour(hairtones)),
+                 lambda x, y, sizex, sizey: draw_circular_hair(x, y, sizex/2, sizey/2, random.randint(20, 100), random.uniform(head_size_y*0.25, head_size_y*0.75), linet, random_colour(hairtones)),
+                 lambda x, y, sizex, sizey: draw_square_hair(x, y, sizex*0.25, sizey/2, random.uniform(head_size_y*0.25, head_size_y*0.75), random.randint(20, 100), linet, random_colour(hairtones)),
+                 lambda x, y, sizex, sizey: draw_square_hair(x, y, sizex, sizey/2, random.uniform(head_size_y*0.25, head_size_y*0.75), random.randint(20, 100), linet, random_colour(hairtones))]
         pass
 
 
     hair = random.choice(hairs)
-    hair()
+    hair(x, y, head_size_x, head_size_y)
     face = random.choice(faces)
-    face()
+    face(x,y, head_size_x, head_size_y)
     mouth = random.choice(mouths)
-    mouth()
+    mouth(x, (y+(head_size_y/2)), (head_size_x)*random.uniform(0.3, 0.9), head_size_y*random.uniform(0.25, 0.5))
     nose = random.choice(noses)
-    nose()
+    nose(x, (y+(head_size_y/2)*0.25), head_size_x*random.uniform(0.1, 0.4), head_size_y*random.uniform(0.1, 0.4))
     eye = random.choice(eyes)
-    eye(eyex, eyey)
-    eye(2*x - eyex, eyey)
+    eye(eyex, eyey, head_size_y*random.uniform(0.15, 0.3), head_size_x*random.uniform(0.15, 0.3))
+    eye(2*x - eyex, eyey, head_size_y*random.uniform(0.15, 0.3), head_size_x*random.uniform(0.15, 0.3))
     ear = random.choice(ears)
-    ear(earx, False)
-    ear(2*x - earx, True)
+    ear((x + (head_size_x/2)+(ear_size_x/2)), y, False, ear_size_x, ear_size_y)
+    ear((x - (head_size_x/2)-(ear_size_x/2)), y, True, ear_size_x, ear_size_y)
     pass
 
-draw_face(500, 500, 400, 400)
-canvas.show()
-input("press enter to exit...")
+draw_face(canvas_width/2, canvas_height/2, canvas_width*0.4, canvas_height*0.4)
+piece = canvas.tobytes()
