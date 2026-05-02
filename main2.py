@@ -293,7 +293,7 @@ def draw_face(x, y, size):
 
     if 0.2 < stress <= 0.25:
         tones = skintones + liptones + hairtones + iristones
-        skintone = random.choice(skintones)
+        skintone = random.choice(skintones)()
         linecolour =  "black"
         liptone = random.choice(liptones)
 

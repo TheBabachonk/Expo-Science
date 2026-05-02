@@ -4,6 +4,7 @@ from perlin_noise import PerlinNoise
 import random
 import math
 import os
+import color
 
 z_offset = random.random()
 
@@ -17,7 +18,7 @@ def random_colour(listofcolours):
 canvas_width = 600
 canvas_height = 600
 canvas_colour = "white"
-colors = list(ImageColor.colormap.keys())
+colors = color.colors
 canvas = Image.new("RGBA", size=(canvas_width, canvas_height), color=canvas_colour)
 draw = ImageDraw.Draw(canvas)
 noise = PerlinNoise(octaves=random.randint(1, 10), seed=random.randint(0, 1000))
@@ -375,6 +376,39 @@ def draw_square_hair(x, y, sizex, sizey, hairlength, hairdensity, linet, linecol
         natural_line(hx, hy, hx, hy-hairlength, linecolour, random.randint(*linet), 0)
     pass
 
+def offset(size, range):
+    direction = random.choice([-1, 1])
+    return random.uniform(*range) * size * direction
+
+def smile(x, y, sizex, sizey, lipt, nt, lipc, teethc, linet, linecolour="black"):
+    cx, cy = x, y
+    rx, ry = sizex / 2, sizey / 2
+    
+    mx = rx - lipt
+    my = ry - lipt
+
+    def get_bezier_y(t, start_y, control_y, end_y):
+        return ((1 - t)**2 * start_y) + (2 * (1 - t) * t * control_y) + (t**2 * end_y)
+
+
+    draw_curved_line(x - rx, y, x + rx, y, cx, cy - (ry * 0.5), lipc, linet, linecolour)
+
+    draw_curved_line(x - rx, y, x + rx, y, cx, cy + (ry * 2), lipc, linet, linecolour)
+
+    draw_curved_line(x - mx, y, x + mx, y, cx, cy - (my * 0.2), teethc, linet, linecolour)
+    draw_curved_line(x - mx, y, x + mx, y, cx, cy + (my * 1.5), teethc, linet, linecolour)
+
+    for i in range(nt + 1):
+        t = i / nt
+        stress = get_stress(x + (mx * (2*t - 1)), y)
+        
+        tx = (x - mx) + (t * (2 * mx))
+        
+        ty_top = get_bezier_y(t, y, y - (my * 0.2), y)
+        ty_bottom = get_bezier_y(t, y, y + (my * 1.5), y)
+
+
+        natural_line(tx, ty_top, tx, ty_bottom, linecolour, random.randint(*linet))
 
 
 def draw_face(x,y, sx, sy):
@@ -395,153 +429,96 @@ def draw_face(x,y, sx, sy):
     linecolour = None
     linet = None
 
-    skintones = [
-        "#FFF1E6",
-        "#FFE0CC",
-        "#FFD1A9",
-        "#F1C27D",
-        "#E0AC69",
-        "#C68642",
-        "#A66E3A",
-        "#8D5524",
-        "#6B3F1D",
-        "#4B2E1E",
-    ]
+    skintones = color.skintones
+    iristones = color.iristones
+    hairtones = color.hairtones
+    liptones = color.liptones
+    teethtones = color.teethtones
+    scleratones = color.scleratones
+    fucked_skin = color.fucked_skin
+    fucked_hairtones = color.fucked_hairtones
+    fucked_teethtones = color.fucked_teethtones
+    fucked_iristones = color.fucked_iristones
+    fucked_liptones = color.fucked_liptones
+    fucked_scleratones = color.fucked_scleratones
+    all_colours = color.colors
 
-    liptones = [
-        "#FFB3BA",
-        "#4B2E1E",
-        "#FF0000",
-        "#FF69B4",
-        "#FF1493",
-        "#A66E3A",
-        "#8D5524",
-        "#6B3F1D",
-    ]
+    linet = (5,5)
+    linecolour = "black"
+    skintone_options = [random_colour(skintones)]
+    liptone_options = [random_colour(liptones)]
+    teethtones_options = [random_colour(teethtones)]
+    iristone_options = [random_colour(iristones)]
+    scleratone_options = [random_colour(scleratones)]
+    hairtone_options = [random_colour(hairtones)]
+    head_size_x = sx*random.uniform(0.6, 1.5)
+    head_size_y = sy*random.uniform(0.6, 1.5)
+    ear_size_x = sx*random.uniform(0.1, 0.33)
+    ear_size_y = sy*random.uniform(0.3, 0.5)
+    offset_range = (0.0, 0.0)
 
-    teethtones = [
-        "#FFFFFF",
-        "#FEFEFE",
-        "#FFF9E6",
-        "#F8F7EE",
-        "#F0E8D0",
-        "#EFE7CD",
-    ]
-
-    iristones = [
-        # Browns
-        "#3B2F2F",  # dark brown
-        "#5A3E2B",  # medium brown
-        "#7A4A2B",  # light brown
-        "#8B5A33",  # warm brown
-        # Hazel (mixes of brown/green/gold)
-        "#8E6B3A",  # hazel warm
-        "#9A7F50",  # hazel light
-        "#806B4A",  # hazel greenish
-        # Greens
-        "#486b45",  # deep green
-        "#6AA06A",  # green
-        "#88C08F",  # light green
-        # Blues
-        "#244E9C",  # deep blue
-        "#4A90E2",  # medium blue
-        "#A7C7E7",  # light blue
-        # Greys
-        "#8E8F91",  # grey
-        "#B4B7BA",  # light grey
-        # Amber/golden
-        "#C79A2B",  # amber
-        "#D4A24A",  # golden
-    ]
-
-    scleratones = [
-    "#FFFFFF", "#FEFDF8", "#F8F5ED", "#F2EDE1",
-    "#EFE6D5", "#F4E5C1", "#F9E4B0",
-    "#F7D9C6", "#F3D1CF", "#EBC7C9"
-    ]
+    faces = [lambda x, y, sizex, sizey: draw_square(x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex, sizey, random.choice(skintone_options), linet, linecolour),
+                lambda x, y, sizex, sizey: draw_circular_shape(x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex/2, sizey/2, random.choice(skintone_options), linet, linecolour)]
     
-    hairtones = [
-        "#000000",  # black
-        "#2C1608",  # very dark brown
-        "#4B2E1E",  # dark brown
-        "#6B3F1D",  # medium brown
-        "#8D5524",  # light brown
-        "#A66E3A",  # chestnut
-        "#B86B3A",  # auburn
-        "#C56A37",  # copper
-        "#DDA15E",  # honey blonde
-        "#E6C28C",  # golden blonde
-        "#F1D7B4",  # light/blonde
-        "#F8EAD8",  # platinum/blonde
-        "#C2B280",  # dirty/blonde
-        "#B88E68",  # strawberry blonde
-        "#9E7B6A",  # sandy
-        "#A89F91",  # ash/greyish blonde
-        "#808080",  # grey
-        "#FFFFFF",  # white
-        "#6A4E42",  # hazel-ish (warm brown)
-    ]
+    mouths = [lambda x, y, sizex, sizey: draw_circular_mouth(x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex/2, sizey/2, random.randint(4, 10), head_size_x*0.15, random.choice(liptone_options), random.choice(teethtones_options), linet, linecolour),
+                lambda x, y, sizex, sizey: draw_squaremouth(x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex, sizey, head_size_x*0.15, random.choice(liptone_options), random.choice(teethtones_options), linet, linecolour),
+                lambda x,y,sizex,sizey: smile(x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex, sizey, head_size_x*0.15, random.randint(4, 10), random.choice(liptone_options), random.choice(teethtones_options), linet, linecolour),]
+    
+    noses = [lambda x, y, sizex, sizey: draw_nose(x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex, sizey, random.choice(skintone_options), linet, False, "black")]
+
+    eyes = [lambda x, y, sizex, sizey: draw_eye(x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex, sizey, sizey*random.uniform(0.1, 0.3), sizey*random.uniform(0.1, 0.3), random.choice(scleratone_options), random.choice(iristone_options), linet, linecolour)]
+
+    ears = [lambda x, y, mirror, sizex, sizey: draw_square_ear(x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex, sizey, random.choice(skintone_options), linet, mirror, linecolour)]
+
+    hairs = [lambda x,y, sizex, sizey: draw_parabolic_hair(x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex/2, sizey/2, random.randint(20, 100), random.uniform(head_size_y*0.25, head_size_y*0.75), linet, random.choice(hairtone_options)),
+                lambda x, y, sizex, sizey: draw_circular_hair(x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex/2, sizey/2, random.randint(20, 100), random.uniform(head_size_y*0.25, head_size_y*0.75), linet, random.choice(hairtone_options)),
+                lambda x, y, sizex, sizey: draw_square_hair(x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex*0.25, sizey/2, random.uniform(head_size_y*0.25, head_size_y*0.75), random.randint(20, 100), linet, random.choice(hairtone_options)),
+                lambda x, y, sizex, sizey: draw_square_hair(x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex, sizey*0.25, random.uniform(head_size_y*0.25, head_size_y*0.75), random.randint(20, 100), linet, random.choice(hairtone_options)),]
+
+
 
     if stress < 0.1:
-        linet = (5,5)
-        linecolour = "black"
-        skintone = random_colour(skintones)
-        iristone = random_colour(iristones)
-        head_size_x = sx*random.uniform(0.6, 1.5)
-        head_size_y = sy*random.uniform(0.6, 1.5)
-        ear_size_x = sx*random.uniform(0.1, 0.33)
-        ear_size_y = sy*random.uniform(0.3, 0.5)
-        faces = [lambda x, y, sizex, sizey: draw_square(x, y, sizex, sizey, skintone, linet, linecolour),
-                 lambda x, y, sizex, sizey: draw_circular_shape(x, y, sizex/2, sizey/2, skintone, linet, linecolour)]
-        
-        mouths = [lambda x, y, sizex, sizey: draw_circular_mouth(x, y, sizex/2, sizey/2, random.randint(4, 10), head_size_x*0.15, random_colour(liptones), random_colour(teethtones), linet, linecolour),
-                  lambda x, y, sizex, sizey: draw_squaremouth(x, y, sizex, sizey, head_size_x*0.15, random_colour(liptones), random_colour(teethtones), linet, linecolour)]
-        
-        noses = [lambda x, y, sizex, sizey: draw_nose(x, y, sizex, sizey, skintone, linet, False, "black")]
-
-        eyes = [lambda x, y, sizex, sizey: draw_eye(x, y, sizex, sizey, sizey*random.uniform(0.1, 0.3), sizey*random.uniform(0.1, 0.3), random_colour(scleratones), iristone, linet, linecolour)]
-
-        ears = [lambda x, y, mirror, sizex, sizey: draw_square_ear(x, y, sizex, sizey, skintone, linet, mirror, linecolour)]
-
-        hairs = [lambda x,y, sizex, sizey: draw_parabolic_hair(x,y, sizex/2, sizey/2, random.randint(20, 100), random.uniform(head_size_y*0.25, head_size_y*0.75), linet, random_colour(hairtones)),
-                 lambda x, y, sizex, sizey: draw_circular_hair(x, y, sizex/2, sizey/2, random.randint(20, 100), random.uniform(head_size_y*0.25, head_size_y*0.75), linet, random_colour(hairtones)),
-                 lambda x, y, sizex, sizey: draw_square_hair(x, y, sizex*0.25, sizey/2, random.uniform(head_size_y*0.25, head_size_y*0.75), random.randint(20, 100), linet, random_colour(hairtones)),
-                 lambda x, y, sizex, sizey: draw_square_hair(x, y, sizex, sizey/2, random.uniform(head_size_y*0.25, head_size_y*0.75), random.randint(20, 100), linet, random_colour(hairtones))]
         pass
 
-    if 0.1 <stress < 1.0:
-        linet = (5,5)
-        linecolour = "black"
-        skintone = random_colour(skintones)
-        iristone = random_colour(iristones)
-        head_size_x = sx*random.uniform(0.6, 1.5)
-        head_size_y = sy*random.uniform(0.6, 1.5)
-        ear_size_x = sx*random.uniform(0.1, 0.33)
-        ear_size_y = sy*random.uniform(0.3, 0.5)
-        faces = [lambda x, y, sizex, sizey: draw_square(x, y, sizex, sizey, skintone, linet, linecolour),
-                 lambda x, y, sizex, sizey: draw_circular_shape(x, y, sizex/2, sizey/2, skintone, linet, linecolour)]
-        
-        mouths = [lambda x, y, sizex, sizey: draw_circular_mouth(x, y, sizex/2, sizey/2, random.randint(4, 10), head_size_x*0.15, random_colour(liptones), random_colour(teethtones), linet, linecolour),
-                  lambda x, y, sizex, sizey: draw_squaremouth(x, y, sizex, sizey, head_size_x*0.15, random_colour(liptones), random_colour(teethtones), linet, linecolour),
-                  lambda x, y, sizex, sizey: draw_curved_line(x-(sizex/2), y, x+(sizex/2), y, x, y+(sizey/2), random_colour(liptones), linet, linecolour),
-                  lambda x, y, sizex, sizey: random_image_picker(r"Assets\Bodyparts\Mouth", x, y, sizex, sizey)]
-        
-        noses = [lambda x, y, sizex, sizey: draw_nose(x, y, sizex, sizey, skintone, linet, False, "black"),
-                 lambda x, y, sizex, sizey: random_image_picker(r"Assets\Bodyparts\Nose", x, y, sizex, sizey)]
+    if 0.1 < stress:
+        linet = (5,6)
+        mouths.append(lambda x,y,sizex,sizey: random_image_picker(r"Assets\Bodyparts\Mouth", x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex, sizey))
+        noses.append(lambda x, y, sizex, sizey: random_image_picker(r"Assets\Bodyparts\Nose", x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex, sizey))
+        eyes.append(lambda x, y, sizex, sizey: random_image_picker(r"Assets\Bodyparts\Eyes", x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex, sizey))
 
-        eyes = [lambda x, y, sizex, sizey: draw_eye(x, y, sizex, sizey, sizex*random.uniform(0.1, 0.6), sizey*random.uniform(0.1, 0.6), random_colour(scleratones), iristone, linet, linecolour),
-                lambda x, y, sizex, sizey: draw_square_eye(x, y, sizex, sizey, sizex*random.uniform(0.1, 0.6), sizey*random.uniform(0.1, 0.6), random_colour(scleratones), iristone, linet, linecolour),
-                lambda x, y, sizex, sizey: draw_circle_eye(x, y, sizex/2, sizey/2, sizex*random.uniform(0.1, 0.6), sizey*random.uniform(0.1, 0.6), random_colour(scleratones), iristone, linet, linecolour),
-                lambda x, y, sizex, sizey: random_image_picker(r"Assets\Bodyparts\Eyes", x, y, sizex, sizey)]
+    if 0.15 < stress:
+        skintone_options.append(random_colour(fucked_skin))
+        liptone_options.append(random_colour(fucked_liptones))
+        teethtones_options.append(random_colour(fucked_teethtones))
+        hairtone_options.append(random_colour(fucked_hairtones))
+        scleratone_options.append(random_colour(fucked_scleratones))
+        iristone_options.append(random_colour(fucked_iristones))
 
-        ears = [lambda x, y, mirror, sizex, sizey: draw_square_ear(x, y, sizex, sizey, skintone, linet, mirror, linecolour)]
+    if 0.2 < stress:
+        linet = (4,6)
+        skintone_options.remove(skintone_options[0])
+        liptone_options.remove(liptone_options[0])
+        teethtones_options.remove(teethtones_options[0])
+        hairtone_options.remove(hairtone_options[0])
+        scleratone_options.remove(scleratone_options[0])
+        iristone_options.remove(iristone_options[0])
+        offset_range = (0.05, 0.2)
 
-        hairs = [lambda x,y, sizex, sizey: draw_parabolic_hair(x,y, sizex/2, sizey/2, random.randint(20, 100), random.uniform(head_size_y*0.25, head_size_y*0.75), linet, random_colour(hairtones)),
-                 lambda x, y, sizex, sizey: draw_circular_hair(x, y, sizex/2, sizey/2, random.randint(20, 100), random.uniform(head_size_y*0.25, head_size_y*0.75), linet, random_colour(hairtones)),
-                 lambda x, y, sizex, sizey: draw_square_hair(x, y, sizex*0.25, sizey/2, random.uniform(head_size_y*0.25, head_size_y*0.75), random.randint(20, 100), linet, random_colour(hairtones)),
-                 lambda x, y, sizex, sizey: draw_square_hair(x, y, sizex, sizey/2, random.uniform(head_size_y*0.25, head_size_y*0.75), random.randint(20, 100), linet, random_colour(hairtones))]
-        pass
-
+    if 0.25 < stress:
+        linet = (2, 10)
+        skintone_options.append(random_colour(skintones))
+        skintone_options.append(random_colour(all_colours))
+        liptone_options.append(random_colour(liptones))
+        liptone_options.append(random_colour(all_colours)) 
+        teethtones_options.append(random_colour(teethtones))
+        teethtones_options.append(random_colour(all_colours))
+        hairtone_options.append(random_colour(hairtones))
+        hairtone_options.append(random_colour(all_colours))
+        scleratone_options.append(random_colour(scleratones))
+        scleratone_options.append(random_colour(all_colours))
+        iristone_options.append(random_colour(iristones))
+        iristone_options.append(random_colour(all_colours))
+        offset_range = (0.025, 0.3)
 
     hair = random.choice(hairs)
     hair(x, y, head_size_x, head_size_y)
