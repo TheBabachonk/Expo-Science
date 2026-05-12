@@ -3,6 +3,7 @@ import pygame
 import pygame 
 import os
 import datetime
+import random
 
 pygame.init()
 
@@ -25,14 +26,14 @@ while running:
             if event.button == 1:
                 if rejectbutton.collidepoint(event.pos):
                     main.clear_canvas()
-                    main.draw_face(main.canvas_width/2, main.canvas_height/2, main.canvas_width*0.4, main.canvas_height*0.4)
+                    main.draw_face(main.canvas_width/2, main.canvas_height/2, main.canvas_width*0.4, main.canvas_height*0.4, random.uniform(0, 360))
                     main.piece = main.canvas.tobytes()
                 elif acceptbutton.collidepoint(event.pos):
                     timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
                     filename = os.path.join(save_dir, f"face_{timestamp}.png")
                     main.canvas.save(filename)
                     main.clear_canvas()
-                    main.draw_face(main.canvas_width/2, main.canvas_height/2, main.canvas_width*0.4, main.canvas_height*0.4)
+                    main.draw_face(main.canvas_width/2, main.canvas_height/2, main.canvas_width*0.4, main.canvas_height*0.4, random.uniform(0, 360))
                     main.piece = main.canvas.tobytes()
                     print(f"Saved to: {filename}")
                     pass

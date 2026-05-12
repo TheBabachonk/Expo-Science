@@ -30,15 +30,44 @@ def clear_canvas():
     z_offset = random.random()
     noise = PerlinNoise(octaves=random.randint(1, 10), seed=random.randint(0, 1000))
 
-def draw_thing_from_coords(x, y, points, colour, scalex, scaley, linet, linecolour, mirror=False):
+def rotate_polygon(points, angle, cx, cy):
+    if cx is None or cy is None:
+        cx = sum(x for x, y in points) / len(points)
+        cy = sum(y for x, y in points) / len(points)
+    rotated_points = []
+    for x, y in points:
+        x -= cx
+        y -= cy
+        new_x = x * math.cos(math.radians(angle)) - y * math.sin(math.radians(angle))
+        new_y = x * math.sin(math.radians(angle)) + y * math.cos(math.radians(angle))
+        rotated_points.append((new_x + cx, new_y + cy))
+    return rotated_points
+
+def rotate_line(point, angle, cx, cy):
+    if cx is None or cy is None:
+        cx, cy = point
+    px, py = point
+    x = px - cx
+    y = py- cy
+    new_x = x * math.cos(math.radians(angle)) - y * math.sin(math.radians(angle))
+    new_y = x * math.sin(math.radians(angle)) + y * math.cos(math.radians(angle))
+    return (new_x + cx, new_y + cy)
+
+def draw_thing_from_coords(x, y, points, colour, scalex, scaley, linet, linecolour, mirror=False, angle=0, cx=None, cy=None):
     coords = []
     stress = get_stress(x, y)
+    
     for px, py in points:
         if mirror:
             px = -px
-        cx = x + (px * scalex)
-        cy = y + (py * scaley)
-        coords.append((cx, cy))  
+        fx = x + (px * scalex)
+        fy = y + (py * scaley)
+        coords.append((fx, fy))  
+
+    if angle != 0:
+        rot_cx = cx if cx is not None else x
+        rot_cy = cy if cy is not None else y
+        coords = rotate_polygon(coords, angle, rot_cx, rot_cy)
 
     fill_colour(coords, colour, stress) 
 
@@ -48,8 +77,6 @@ def draw_thing_from_coords(x, y, points, colour, scalex, scaley, linet, linecolo
             stresss = get_stress(curr_x, curr_y)
             if stresss > 0.6:
                 break
-            elif 0.5 < stresss < 0.6:
-                pass
             if 0.3 < stresss < 0.5:
                 natural_line(prev_x, prev_y, curr_x, curr_y, linecolour, random.randint(*linet), 0)
             else:
@@ -108,13 +135,14 @@ def fill_colour(points, colour, stress=0):
 
 def natural_line(ix1, iy1, ix2, iy2, colour=None, linerange=5, angle=0):
     stress = get_stress((ix1+ix2)/2, (iy1+iy2)/2)
-    points = [(ix1, iy1)]
+    points = []
+    cx = (ix1 + ix2) / 2
+    cy = (iy1 + iy2) / 2
     dy = iy2-iy1
     dx = ix2-ix1
     segments = int(math.sqrt(((dx)**2)+((dy)**2)))
     dangle = math.atan2(dy, dx)
     a = math.radians(angle)
-    fangle = dangle + a
     if stress < 0.3:
         distortionx = random.uniform(0, 10)
         distortiony = random.uniform(0, 10)
@@ -130,6 +158,8 @@ def natural_line(ix1, iy1, ix2, iy2, colour=None, linerange=5, angle=0):
         n_val = noise([p/200])
         lx = dx * t
         ly = dy * t
+        cur_x = ix1 + lx
+        cur_y = iy1 + ly
         if stress > 0.6:
             s = get_stress(ix1 + lx, iy1 + ly)
             if s < 0.3:
@@ -144,27 +174,37 @@ def natural_line(ix1, iy1, ix2, iy2, colour=None, linerange=5, angle=0):
             else:
                 distortionx = random.uniform(100, 200)
                 distortiony = random.uniform(100, 200)
-        rx = lx * math.cos(a) - ly * math.sin(a)
-        ry = lx * math.sin(a) + ly * math.cos(a)
-        cx = ix1 + rx
-        cy = iy1 + ry
-        cx += math.cos(fangle + math.pi/2) * n_val * distortionx
-        cy += math.sin(fangle + math.pi/2) * n_val * distortiony
-        points.append((cx, cy))
+        offset_angle = dangle + a + (math.pi / 2)
+        ox = math.cos(offset_angle) * n_val * distortionx
+        oy = math.sin(offset_angle) * n_val * distortiony
+        cur_x -= cx
+        cur_y -= cy
+        rx = cur_x * math.cos(a) - cur_y * math.sin(a)
+        ry = cur_x * math.sin(a) + cur_y * math.cos(a)
+        fx = cx + rx + ox
+        fy = cy + ry + oy
+        points.append((fx, fy))
 
-    draw.line(points, fill=colour, width=linerange)
+    if len(points) >= 2:
+        draw.line(points, fill=colour, width=linerange)
 #redo coordinates so its more sclalbele sum coords needs to be 1
-def draw_hand(x, y, scalex, scaley, handcolour, linet, linecolour=None):
+def draw_hand(x, y, scalex, scaley, handcolour, linet, linecolour=None, angle=0, cx=None ,cy=None):
+    if cx is None or cy is None:
+        cx, cy = x, y
     hand_points = [
         (0, 50), (-50, 50), (-70, 10), (-100, -10), (-60, -20), 
         (-50, -80), (-30, -80), (-20, -30), (-15, -90), (5, -90), 
         (10, -30), (15, -85), (35, -85), (40, -20), (50, -60), 
         (65, -60), (70, 20), (50, 50), (0, 50)
     ]
+    points = rotate_polygon(hand_points, angle, cx, cy)
 
-    draw_thing_from_coords(x, y, hand_points, handcolour, scalex, scaley, linet, linecolour)
+    draw_thing_from_coords(x, y, points, handcolour, scalex, scaley, linet, linecolour)
 
-def draw_curved_line(ix, iy, fx, fy, cx, cy, curvecolour, linet, linecolour=None):
+def draw_curved_line(ix, iy, fx, fy, cx, cy, curvecolour, linet, linecolour=None, angle=0, centerx=None, centery=None):
+    if centerx is None or centery is None:
+        centerx = (ix + fx) / 2
+        centery = (iy + fy) / 2
     points = []
 
     dx = fx-ix
@@ -184,33 +224,39 @@ def draw_curved_line(ix, iy, fx, fy, cx, cy, curvecolour, linet, linecolour=None
 
         tx = 2 * (inv_t) * (cx - ix) + 2 * t * (fx - cx)
         ty = 2 * (inv_t) * (cy - iy) + 2 * t * (fy - cy)
-        angle = math.atan2(ty, tx)
+        tangle = math.atan2(ty, tx)
 
         n_val = noise([p/200])
 
-        final_x = bx + math.cos(angle + math.pi/2) * n_val
-        final_y = by + math.sin(angle + math.pi/2) * n_val
+        final_x = bx + math.cos(tangle + math.pi/2) * n_val
+        final_y = by + math.sin(tangle + math.pi/2) * n_val
         
         points.append((final_x, final_y))
-    fill_colour(points, curvecolour, get_stress((ix+fx)/2, (iy+fy)/2))
-    for i in range(len(points)-1):
-        natural_line(points[i][0], points[i][1], points[i+1][0], points[i+1][1], linecolour, random.randint(*linet), 0)
+    final_points = rotate_polygon(points, angle, centerx, centery)
+    fill_colour(final_points, curvecolour, get_stress((ix+fx)/2, (iy+fy)/2))
+    for i in range(len(final_points)-1):
+        natural_line(final_points[i][0], final_points[i][1], final_points[i+1][0], final_points[i+1][1], linecolour, random.randint(*linet), 0)
 
-def draw_circular_shape(x, y, rx, ry, colour=None, linet=(5,5), linecolour="black"):
+def draw_circular_shape(x, y, rx, ry, colour=None, linet=(5,5), linecolour="black", angle=0, cx=None, cy=None):
+    if cx is None or cy is None:
+        cx, cy = x, y
     segemnts = 20
     points = []
     for i in range(segemnts):
         t = i/segemnts
-        angle = t * 2 * math.pi
-        ex = x + rx * math.cos(angle)
-        ey = y + ry * math.sin(angle)
+        tangle = t * 2 * math.pi
+        ex = x + rx * math.cos(tangle)
+        ey = y + ry * math.sin(tangle)
         points.append((ex, ey))
         pass
-    fill_colour(points, colour, get_stress(x,y))
-    for i in range(len(points)-1):
-        natural_line(points[i][0], points[i][1], points[i+1][0], points[i+1][1], linecolour, random.randint(*linet), 0)
+    final_points = rotate_polygon(points, angle, cx, cy)
+    fill_colour(final_points, colour, get_stress(x,y))
+    for i in range(len(final_points)-1):
+        natural_line(final_points[i][0], final_points[i][1], final_points[i+1][0], final_points[i+1][1], linecolour, random.randint(*linet), 0)
 
-def draw_eye(x, y, height, width, irirs_h, iris_w, eyec, irisc, linet, linecolour=None):
+def draw_eye(x, y, height, width, irirs_h, iris_w, eyec, irisc, linet, linecolour=None, angle=0, cx=None, cy=None):
+    if cx is None or cy is None:
+        cx, cy = x, y
     stress = get_stress(x, y)
     if stress < 0.5:
         half_w = width / 2
@@ -222,11 +268,13 @@ def draw_eye(x, y, height, width, irirs_h, iris_w, eyec, irisc, linet, linecolou
     efx = x + half_w
     ecy1 = y - half_h
     ecy2 = y + half_h
-    draw_curved_line(eix, y, efx, y, x, ecy1, eyec, linet, linecolour)
-    draw_curved_line(eix, y, efx, y, x, ecy2, eyec, linet, linecolour)
-    draw_circular_shape(x,y, irirs_h, iris_w, irisc, linet)
+    draw_curved_line(eix, y, efx, y, x, ecy1, eyec, linet, linecolour, angle, cx, cy)
+    draw_curved_line(eix, y, efx, y, x, ecy2, eyec, linet, linecolour, angle, cx, cy)
+    draw_circular_shape(x,y, irirs_h, iris_w, irisc, linet, linecolour, angle, cx, cy)
 
-def draw_square(x,y,width, height, squarecolour, linet, linecolour=None):
+def draw_square(x,y,width, height, squarecolour, linet, linecolour=None, angle=0, cx=None, cy=None):
+    if cx is None and cy is None:
+        cx, cy = x, y
     stress = get_stress(x, y)
     if stress < 0.5:
         half_w = width / 2
@@ -239,26 +287,28 @@ def draw_square(x,y,width, height, squarecolour, linet, linecolour=None):
     y1 = y - half_h
     y2 = y + half_h
     points = [(x1, y1), (x2, y1), (x2, y2), (x1, y2)]
+    final_points = rotate_polygon(points, angle, cx, cy)
 
-    fill_colour(points, squarecolour, stress)
-    natural_line(x1, y1, x2, y1, linecolour, random.randint(*linet), 0)
-    natural_line(x2, y1, x2, y2,linecolour, random.randint(*linet), 0)
-    natural_line(x2, y2, x1, y2, linecolour, random.randint(*linet), 0)
-    natural_line(x1, y2, x1, y1, linecolour, random.randint(*linet), 0)
+    fill_colour(final_points, squarecolour, stress)
+    natural_line(final_points[0][0], final_points[0][1], final_points[1][0], final_points[1][1], linecolour, random.randint(*linet), 0)
+    natural_line(final_points[1][0], final_points[1][1], final_points[2][0], final_points[2][1], linecolour, random.randint(*linet), 0)
+    natural_line(final_points[2][0], final_points[2][1], final_points[3][0], final_points[3][1], linecolour, random.randint(*linet), 0)
+    natural_line(final_points[3][0], final_points[3][1], final_points[0][0], final_points[0][1], linecolour, random.randint(*linet), 0)
 
-def draw_cross(x, y, width, height, linet, linecolour=None):
-    half_w = width/2
-    half_h = height/2
+def draw_cross(x, y, width, height, linet, linecolour=None, angle=0):
+    half_w = width / 2
+    half_h = height / 2
 
-    x1 = x - half_w
-    x2 = x + half_w
-    y1 = y - half_h
-    y2 = y + half_h
+    x1, y1 = x - half_w, y - half_h
+    x2, y2 = x + half_w, y + half_h
+    
+    x3, y3 = x + half_w, y - half_h
+    x4, y4 = x - half_w, y + half_h
 
-    natural_line(x1, y1, x2, y2, linecolour, random.randint(*linet), 0)
-    natural_line(x2, y1, x1, y2,linecolour, random.randint(*linet), 0)
+    natural_line(x1, y1, x2, y2, linecolour, random.randint(*linet), angle)
+    natural_line(x3, y3, x4, y4, linecolour, random.randint(*linet), angle)
 
-def draw_squaremouth(x, y, lw, lh, lt, lipc, teethc, linet, linecolour=None):
+def draw_squaremouth(x, y, lw, lh, lt, lipc, teethc, linet, linecolour=None, angle=0, cx=None, cy=None):
     innerlipw = lw-lt
     innerliph = lh-lt
     teethlinex1 = x-(innerlipw/2)
@@ -267,29 +317,35 @@ def draw_squaremouth(x, y, lw, lh, lt, lipc, teethc, linet, linecolour=None):
     teethliney2 = y+(innerliph/2)
     teethlinex = teethlinex2-teethlinex1
     numberofteeth = random.randint(4, 8)
-
-    draw_square(x, y, lw, lh, lipc, linet, linecolour)
-    draw_square(x, y, innerlipw, innerliph, teethc, linet, linecolour)
-    natural_line(teethlinex1, y, teethlinex2, y, linecolour, random.randint(*linet), 0)
+    draw_square(x, y, lw, lh, lipc, linet, linecolour, angle, cx, cy)
+    draw_square(x, y, innerlipw, innerliph, teethc, linet, linecolour, angle, cx, cy)
+    teeth_line_coords1 = rotate_line((teethlinex1, y), angle, cx, cy)
+    teeth_line_coords2 = rotate_line((teethlinex2, y), angle, cx, cy)
+    natural_line(teeth_line_coords1[0], teeth_line_coords1[1], teeth_line_coords2[0], teeth_line_coords2[1], linecolour, random.randint(*linet), 0)
 
     for n in range(numberofteeth):
         tx = (n*(teethlinex/numberofteeth))+teethlinex1
-        natural_line(tx, teethliney1, tx, teethliney2, linecolour, random.randint(*linet), 0)
+        v_top = rotate_line((tx, teethliney1), angle, cx, cy)
+        v_bottom = rotate_line((tx, teethliney2), angle, cx, cy)
+        natural_line(v_top[0],v_top[1], v_bottom[0], v_bottom[1], linecolour, random.randint(*linet), 0)
 
-def draw_nose(x, y, scalex, scaley, nose_colour, linet, mirror=False, linecolour=None):
+def draw_nose(x, y, scalex, scaley, nose_colour, linet, mirror=False, linecolour=None, angle=0, cx=None, cy=None):
     nose_points = [(0.25, -0.5), (0.375, -0.25), (0.5, 0), (0.5, 0.25), (0.25, 0.5), (-0.25, 0.5), (-0.5, 0.25), (-0.5, 0), (-0.375, -0.25), (-0.25, -0.5)]
     
-    draw_thing_from_coords(x, y, nose_points, nose_colour, scalex, scaley, linet, linecolour, mirror)
+    draw_thing_from_coords(x, y, nose_points, nose_colour, scalex, scaley, linet, linecolour, mirror, angle, cx, cy)
 
-def draw_circular_mouth(x,y,radiusx, radiusy, nt, lipt, lipc, teethc, linet, linecolour=None):
-
+def draw_circular_mouth(x,y,radiusx, radiusy, nt, lipt, lipc, teethc, linet, linecolour=None, angle=0, cx=None, cy=None):
+    if cx is None or cy is None:
+        cx, cy = x, y
     teeth_radiusx = radiusx - lipt
     teeth_radiusy = radiusy - lipt
     tlinex1 = x + teeth_radiusx
     tlinex2 = x - teeth_radiusx
-    draw_circular_shape(x, y, radiusx, radiusy, lipc, linet)
-    draw_circular_shape(x, y, radiusx-lipt, radiusy-lipt, teethc, linet, linecolour)
-    natural_line(tlinex1, y, tlinex2, y, linecolour, random.randint(*linet), 0)
+    draw_circular_shape(x, y, radiusx, radiusy, lipc, linet, linecolour, angle, cx, cy)
+    draw_circular_shape(x, y, radiusx-lipt, radiusy-lipt, teethc, linet, linecolour, angle, cx, cy)
+    teeth_line_coords1 = rotate_line((tlinex1, y), angle, cx, cy)
+    teeth_line_coords2 = rotate_line((tlinex2, y), angle, cx, cy)
+    natural_line(teeth_line_coords1[0], teeth_line_coords1[1], teeth_line_coords2[0], teeth_line_coords2[1], linecolour, random.randint(*linet), 0)
     p = []
 
     for i in range(nt):
@@ -299,13 +355,17 @@ def draw_circular_mouth(x,y,radiusx, radiusy, nt, lipt, lipc, teethc, linet, lin
         y1 = y + math.sqrt((teeth_radiusy**2)*max(0, (1-((rel_x**2)/(teeth_radiusx**2)))))
         y2 = y - math.sqrt((teeth_radiusy**2)*max(0, (1-((rel_x**2)/(teeth_radiusx**2)))))
         x1 = x + rel_x
-        p.append((x1, y1, x1, y2))
-        natural_line(x1, y1, x1, y2, linecolour, random.randint(*linet), 0)
+        final_x1, final_y1 = rotate_line((x1, y1), angle, cx, cy)
+        final_x2, final_y2 = rotate_line((x1, y2), angle, cx, cy)
+        p.append((final_x1, final_y1, final_x2, final_y2))
+        natural_line(final_x1, final_y1, final_x2, final_y2, linecolour, random.randint(*linet), 0)
         pass
     print(p)
     pass
 
-def draw_square_ear(x, y, scalex, scaley, earcolour, linet, mirror=False, linecolour=None):
+def draw_square_ear(x, y, scalex, scaley, earcolour, linet, mirror=False, linecolour=None, angle=0, cx=None, cy=None):
+    if cx is None or cy is None:
+        cx, cy = x, y
     if mirror:
         a = -1
     else:
@@ -317,28 +377,31 @@ def draw_square_ear(x, y, scalex, scaley, earcolour, linet, mirror=False, lineco
     y2 = y + (scaley/2)
     y3 = y2 - (scaley*0.33)
     y4 = y1 + (scaley*0.33)
-    points = [(x1, y1), (x2, y1), (x2, y2), (x1, y2)]
+    points = [(x1, y1), (x2, y1), (x2, y2), (x1, y2), (x1, y3), (x3, y3), (x3, y4), (x1, y4)]
+    points = rotate_polygon(points, angle, cx, cy)
+    c_points = [(x1, y1), (x2, y1), (x2, y2), (x1, y2)]
+    c_points = rotate_polygon(c_points, angle, cx, cy)
 
 
-    fill_colour(points, earcolour)
+    fill_colour(c_points, earcolour)
 
-    natural_line(x1, y1, x2, y1, linecolour, random.randint(*linet), 0)
-    natural_line(x2, y1, x2, y2, linecolour, random.randint(*linet), 0)
-    natural_line(x2, y2, x1, y2, linecolour, random.randint(*linet), 0)
-    natural_line(x1, y2, x1, y3, linecolour, random.randint(*linet), 0)
-    natural_line(x1, y3, x3, y3, linecolour, random.randint(*linet), 0)
-    natural_line(x3, y3, x3, y4, linecolour, random.randint(*linet), 0)
-    natural_line(x3, y4, x1, y4, linecolour, random.randint(*linet), 0)
+    natural_line(points[0][0], points[0][1], points[1][0], points[1][1], linecolour, random.randint(*linet), 0)
+    natural_line(points[1][0], points[1][1], points[2][0], points[2][1], linecolour, random.randint(*linet), 0)
+    natural_line(points[2][0], points[2][1], points[3][0], points[3][1], linecolour, random.randint(*linet), 0)
+    natural_line(points[3][0], points[3][1], points[4][0], points[4][1], linecolour, random.randint(*linet), 0)
+    natural_line(points[4][0], points[4][1], points[5][0], points[5][1], linecolour, random.randint(*linet), 0)
+    natural_line(points[5][0], points[5][1], points[6][0], points[6][1], linecolour, random.randint(*linet), 0)
+    natural_line(points[6][0], points[6][1], points[7][0], points[7][1], linecolour, random.randint(*linet), 0)
 
-def draw_square_eye(x, y, height, width, iris_h, iris_w, irisc, eyec, linet, linecolour=None):
-    draw_square(x, y, width, height, eyec, linet, linecolour)
-    draw_square(x, y, iris_w, iris_h, irisc, linet, linecolour)
+def draw_square_eye(x, y, height, width, iris_h, iris_w, irisc, eyec, linet, linecolour=None, angle=0, cx=None, cy=None):
+    draw_square(x, y, width, height, eyec, linet, linecolour, angle, cx, cy)
+    draw_square(x, y, iris_w, iris_h, irisc, linet, linecolour, angle, cx, cy)
 
-def draw_circle_eye(x, y, sizex, sizey, iris_h, iris_w, irisc, eyec, linet, linecolour=None):
-    draw_circular_shape(x, y, sizex/2, sizey/2, eyec, linet, linecolour)
-    draw_circular_shape(x, y, iris_w, iris_h, irisc, linet, linecolour)
+def draw_circle_eye(x, y, sizex, sizey, iris_h, iris_w, irisc, eyec, linet, linecolour=None, angle=0, cx=None, cy=None):
+    draw_circular_shape(x, y, sizex/2, sizey/2, eyec, linet, linecolour, angle, cx, cy)
+    draw_circular_shape(x, y, iris_w, iris_h, irisc, linet, linecolour, angle, cx, cy)
 
-def draw_parabolic_hair(x,y,sizex,sizey,hairdensity,hairlength, linet, linecolour=None):
+def draw_parabolic_hair(x,y,sizex,sizey,hairdensity,hairlength, linet, linecolour=None, angle=0, cx=None, cy=None):
     a1 = x+(sizex/2)
     a2 = x-(sizex/2)
     tipx = x
@@ -349,39 +412,47 @@ def draw_parabolic_hair(x,y,sizex,sizey,hairdensity,hairlength, linet, linecolou
     for i in range(hairdensity+1):
         hx = a2+(i*increments)
         hy = y + a*((hx-a1)*(hx-a2))
-        natural_line(hx, hy, hx, hy-hairlength, linecolour, random.randint(*linet), 0)
+        h_top = rotate_line((hx, hy), angle, cx, cy)
+        h_bottom = rotate_line((hx, hy-hairlength), angle, cx, cy)
+        natural_line(h_top[0], h_top[1], h_bottom[0], h_bottom[1], linecolour, random.randint(*linet), 0)
         pass
     pass
 
-def draw_circular_hair(x,y,rx, ry,hairdensity,hairlength,linet, linecolour=None):
+def draw_circular_hair(x,y,rx, ry,hairdensity,hairlength,linet, linecolour=None, angle=0, cx=None, cy=None):
+    if cx is None or cy is None:
+        cx, cy = x, y
     for i in range(hairdensity):
         t = i/hairdensity
-        angle = math.pi + (t * math.pi)
+        tangle = math.pi + (t * math.pi)
 
-        hx = x + rx * math.cos(angle)
-        hy = y + ry * math.sin(angle)
+        hx = x + rx * math.cos(tangle)
+        hy = y + ry * math.sin(tangle)
 
-        end_x = hx + math.cos(angle) * hairlength
-        end_y = hy + math.sin(angle) * hairlength 
-        
-        natural_line(hx, hy, end_x, end_y, linecolour, random.randint(*linet), 0)
+        end_x = hx + math.cos(tangle) * hairlength
+        end_y = hy + math.sin(tangle) * hairlength 
+        h_top = rotate_line((hx, hy), angle, cx, cy)
+        h_bottom = rotate_line((end_x, end_y), angle, cx, cy)
+        natural_line(h_top[0], h_top[1], h_bottom[0], h_bottom[1], linecolour, random.randint(*linet), 0)
         pass
     pass
 
-def draw_square_hair(x, y, sizex, sizey, hairlength, hairdensity, linet, linecolour=None):
+def draw_square_hair(x, y, sizex, sizey, hairlength, hairdensity, linet, linecolour=None, angle=0, cx=None, cy=None):
     segments = sizex/hairdensity
     for i in range(hairdensity):
         hx = x - (sizex/2) + (i*segments)
         hy = y - (sizey/2)
-        natural_line(hx, hy, hx, hy-hairlength, linecolour, random.randint(*linet), 0)
+        h_top = rotate_line((hx, hy), angle, cx, cy)
+        h_bottom = rotate_line((hx, hy-hairlength), angle, cx, cy)
+        natural_line(h_top[0], h_top[1], h_bottom[0], h_bottom[1], linecolour, random.randint(*linet), 0)
     pass
 
 def offset(size, range):
     direction = random.choice([-1, 1])
     return random.uniform(*range) * size * direction
 
-def smile(x, y, sizex, sizey, lipt, nt, lipc, teethc, linet, linecolour="black"):
-    cx, cy = x, y
+def smile(x, y, sizex, sizey, lipt, nt, lipc, teethc, linet, linecolour="black", angle=0, cx=None, cy=None):
+    if cx is None or cy is None:
+        cx, cy = x, y
     rx, ry = sizex / 2, sizey / 2
     
     mx = rx - lipt
@@ -389,17 +460,31 @@ def smile(x, y, sizex, sizey, lipt, nt, lipc, teethc, linet, linecolour="black")
 
     def get_bezier_y(t, start_y, control_y, end_y):
         return ((1 - t)**2 * start_y) + (2 * (1 - t) * t * control_y) + (t**2 * end_y)
+    
+    l_corner = rotate_line((x - rx, y), angle, cx, cy)
+    r_corner = rotate_line((x + rx, y), angle, cx, cy)
+    
+    top_lip_ctrl = rotate_line((x, y - (ry * 0.5)), angle, cx, cy)
+    bot_lip_ctrl = rotate_line((x, y + (ry * 2.0)), angle, cx, cy)
 
+    draw_curved_line(l_corner[0], l_corner[1], r_corner[0], r_corner[1], top_lip_ctrl[0], top_lip_ctrl[1], lipc, linet, linecolour, 0, cx, cy)
 
-    draw_curved_line(x - rx, y, x + rx, y, cx, cy - (ry * 0.5), lipc, linet, linecolour)
+    draw_curved_line(l_corner[0], l_corner[1], r_corner[0], r_corner[1], bot_lip_ctrl[0], bot_lip_ctrl[1], lipc, linet, linecolour, 0, cx, cy)
 
-    draw_curved_line(x - rx, y, x + rx, y, cx, cy + (ry * 2), lipc, linet, linecolour)
+    l_inner = rotate_line((x - mx, y), angle, cx, cy)
+    r_inner = rotate_line((x + mx, y), angle, cx, cy)
+    
+    top_teeth_ctrl = rotate_line((x, y - (my * 0.2)), angle, cx, cy)
+    bot_teeth_ctrl = rotate_line((x, y + (my * 1.5)), angle, cx, cy)
 
-    draw_curved_line(x - mx, y, x + mx, y, cx, cy - (my * 0.2), teethc, linet, linecolour)
-    draw_curved_line(x - mx, y, x + mx, y, cx, cy + (my * 1.5), teethc, linet, linecolour)
+    draw_curved_line(l_inner[0], l_inner[1], r_inner[0], r_inner[1], top_teeth_ctrl[0], top_teeth_ctrl[1], teethc, linet, linecolour, 0, cx, cy)
+    draw_curved_line(l_inner[0], l_inner[1], r_inner[0], r_inner[1], bot_teeth_ctrl[0], bot_teeth_ctrl[1], teethc, linet, linecolour, 0, cx, cy)
 
     for i in range(nt + 1):
         t = i / nt
+
+        if t == 0 or t == 1:
+            continue
         stress = get_stress(x + (mx * (2*t - 1)), y)
         
         tx = (x - mx) + (t * (2 * mx))
@@ -407,11 +492,13 @@ def smile(x, y, sizex, sizey, lipt, nt, lipc, teethc, linet, linecolour="black")
         ty_top = get_bezier_y(t, y, y - (my * 0.2), y)
         ty_bottom = get_bezier_y(t, y, y + (my * 1.5), y)
 
+        s_top = rotate_line((tx, ty_top), angle, cx, cy)
+        s_bottom = rotate_line((tx, ty_bottom), angle, cx, cy)
 
-        natural_line(tx, ty_top, tx, ty_bottom, linecolour, random.randint(*linet))
+        natural_line(s_top[0], s_top[1], s_bottom[0], s_bottom[1], linecolour, random.randint(*linet), 0)
 
 
-def draw_face(x,y, sx, sy):
+def draw_face(x,y, sx, sy, angle):
     stress = get_stress(x,y)
     print(stress)
 
@@ -456,24 +543,25 @@ def draw_face(x,y, sx, sy):
     ear_size_x = sx*random.uniform(0.1, 0.33)
     ear_size_y = sy*random.uniform(0.3, 0.5)
     offset_range = (0.0, 0.0)
+    head_x = x
+    head_y = y
 
-    faces = [lambda x, y, sizex, sizey: draw_square(x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex, sizey, random.choice(skintone_options), linet, linecolour),
-                lambda x, y, sizex, sizey: draw_circular_shape(x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex/2, sizey/2, random.choice(skintone_options), linet, linecolour)]
+    faces = [lambda x, y, sizex, sizey, angle: draw_square(x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex, sizey, random.choice(skintone_options), linet, linecolour, angle, head_x, head_y),
+                lambda x, y, sizex, sizey, angle: draw_circular_shape(x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex/2, sizey/2, random.choice(skintone_options), linet, linecolour, angle, head_x, head_y),]
     
-    mouths = [lambda x, y, sizex, sizey: draw_circular_mouth(x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex/2, sizey/2, random.randint(4, 10), head_size_x*0.15, random.choice(liptone_options), random.choice(teethtones_options), linet, linecolour),
-                lambda x, y, sizex, sizey: draw_squaremouth(x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex, sizey, head_size_x*0.15, random.choice(liptone_options), random.choice(teethtones_options), linet, linecolour),
-                lambda x,y,sizex,sizey: smile(x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex, sizey, head_size_x*0.15, random.randint(4, 10), random.choice(liptone_options), random.choice(teethtones_options), linet, linecolour),]
-    
-    noses = [lambda x, y, sizex, sizey: draw_nose(x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex, sizey, random.choice(skintone_options), linet, False, "black")]
+    mouths = [lambda x, y, sizex, sizey, angle: draw_circular_mouth(x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex/2, sizey/2, random.randint(4, 10), ((sizex+sizey)/2)*random.uniform(0.1, 0.8), random.choice(liptone_options), random.choice(teethtones_options), linet, linecolour, angle, head_x, head_y),
+                lambda x, y, sizex, sizey, angle: draw_squaremouth(x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex, sizey, ((sizex+sizey)/2)*random.uniform(0.1, 0.8), random.choice(liptone_options), random.choice(teethtones_options), linet, linecolour, angle, head_x, head_y),
+                lambda x,y,sizex,sizey,angle: smile(x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex, sizey, ((sizex+sizey)/2)*random.uniform(0.01, 0.1), random.randint(4, 10), random.choice(liptone_options), random.choice(teethtones_options), linet, linecolour, angle, head_x, head_y),]
+    noses = [lambda x, y, sizex, sizey, angle: draw_nose(x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex, sizey, random.choice(skintone_options), linet, False, "black", angle, head_x, head_y)]
 
-    eyes = [lambda x, y, sizex, sizey: draw_eye(x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex, sizey, sizey*random.uniform(0.1, 0.3), sizey*random.uniform(0.1, 0.3), random.choice(scleratone_options), random.choice(iristone_options), linet, linecolour)]
+    eyes = [lambda x, y, sizex, sizey, angle: draw_eye(x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex, sizey, sizey*random.uniform(0.1, 0.3), sizey*random.uniform(0.1, 0.3), random.choice(scleratone_options), random.choice(iristone_options), linet, linecolour, angle, head_x, head_y),]
 
-    ears = [lambda x, y, mirror, sizex, sizey: draw_square_ear(x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex, sizey, random.choice(skintone_options), linet, mirror, linecolour)]
+    ears = [lambda x, y, mirror, sizex, sizey, angle: draw_square_ear(x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex, sizey, random.choice(skintone_options), linet, mirror, linecolour, angle, head_x, head_y),]
 
-    hairs = [lambda x,y, sizex, sizey: draw_parabolic_hair(x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex/2, sizey/2, random.randint(20, 100), random.uniform(head_size_y*0.25, head_size_y*0.75), linet, random.choice(hairtone_options)),
-                lambda x, y, sizex, sizey: draw_circular_hair(x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex/2, sizey/2, random.randint(20, 100), random.uniform(head_size_y*0.25, head_size_y*0.75), linet, random.choice(hairtone_options)),
-                lambda x, y, sizex, sizey: draw_square_hair(x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex*0.25, sizey/2, random.uniform(head_size_y*0.25, head_size_y*0.75), random.randint(20, 100), linet, random.choice(hairtone_options)),
-                lambda x, y, sizex, sizey: draw_square_hair(x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex, sizey*0.25, random.uniform(head_size_y*0.25, head_size_y*0.75), random.randint(20, 100), linet, random.choice(hairtone_options)),]
+    hairs = [lambda x,y, sizex, sizey, angle: draw_parabolic_hair(x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex/2, sizey/2, random.randint(20, 100), random.uniform(head_size_y*0.25, head_size_y*0.75), linet, random.choice(hairtone_options), angle, head_x, head_y),
+                lambda x, y, sizex, sizey, angle: draw_circular_hair(x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex/2, sizey/2, random.randint(20, 100), random.uniform(head_size_y*0.25, head_size_y*0.75), linet, random.choice(hairtone_options), angle, head_x, head_y),
+                lambda x, y, sizex, sizey, angle: draw_square_hair(x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex*0.25, sizey/2, random.uniform(head_size_y*0.25, head_size_y*0.75), random.randint(20, 100), linet, random.choice(hairtone_options), angle, head_x, head_y),
+                lambda x, y, sizex, sizey, angle: draw_square_hair(x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex, sizey*0.25, random.uniform(head_size_y*0.25, head_size_y*0.75), random.randint(20, 100), linet, random.choice(hairtone_options), angle, head_x, head_y),]
 
 
 
@@ -482,9 +570,9 @@ def draw_face(x,y, sx, sy):
 
     if 0.1 < stress:
         linet = (5,6)
-        mouths.append(lambda x,y,sizex,sizey: random_image_picker(r"Assets\Bodyparts\Mouth", x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex, sizey))
-        noses.append(lambda x, y, sizex, sizey: random_image_picker(r"Assets\Bodyparts\Nose", x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex, sizey))
-        eyes.append(lambda x, y, sizex, sizey: random_image_picker(r"Assets\Bodyparts\Eyes", x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex, sizey))
+        #mouths.append(lambda x,y,sizex,sizey: random_image_picker(r"Assets\Bodyparts\Mouth", x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex, sizey))
+        #noses.append(lambda x, y, sizex, sizey: random_image_picker(r"Assets\Bodyparts\Nose", x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex, sizey))
+        #eyes.append(lambda x, y, sizex, sizey: random_image_picker(r"Assets\Bodyparts\Eyes", x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex, sizey))
 
     if 0.15 < stress:
         skintone_options.append(random_colour(fucked_skin))
@@ -521,20 +609,24 @@ def draw_face(x,y, sx, sy):
         offset_range = (0.025, 0.3)
 
     hair = random.choice(hairs)
-    hair(x, y, head_size_x, head_size_y)
+    hair(x, y, head_size_x, head_size_y, angle)
     face = random.choice(faces)
-    face(x,y, head_size_x, head_size_y)
+    face(x,y, head_size_x, head_size_y, angle)
     mouth = random.choice(mouths)
-    mouth(x, (y+(head_size_y/2)), (head_size_x)*random.uniform(0.3, 0.9), head_size_y*random.uniform(0.25, 0.5))
+    mouth(x, (y+(head_size_y/2)), (head_size_x)*random.uniform(0.3, 0.9), head_size_y*random.uniform(0.25, 0.5), angle)
     nose = random.choice(noses)
-    nose(x, (y+(head_size_y/2)*0.25), head_size_x*random.uniform(0.1, 0.4), head_size_y*random.uniform(0.1, 0.4))
+    nose(x, (y+(head_size_y/2)*0.25), head_size_x*random.uniform(0.1, 0.4), head_size_y*random.uniform(0.1, 0.4), angle)
     eye = random.choice(eyes)
-    eye(eyex, eyey, head_size_y*random.uniform(0.15, 0.3), head_size_x*random.uniform(0.15, 0.3))
-    eye(2*x - eyex, eyey, head_size_y*random.uniform(0.15, 0.3), head_size_x*random.uniform(0.15, 0.3))
+    eye(eyex, eyey, head_size_y*random.uniform(0.15, 0.3), head_size_x*random.uniform(0.15, 0.3), angle)
+    eye(2*x - eyex, eyey, head_size_y*random.uniform(0.15, 0.3), head_size_x*random.uniform(0.15, 0.3), angle)
     ear = random.choice(ears)
-    ear((x + (head_size_x/2)+(ear_size_x/2)), y, False, ear_size_x, ear_size_y)
-    ear((x - (head_size_x/2)-(ear_size_x/2)), y, True, ear_size_x, ear_size_y)
+    ear((x + (head_size_x/2)+(ear_size_x/2)), y, False, ear_size_x, ear_size_y, angle)
+    ear((x - (head_size_x/2)-(ear_size_x/2)), y, True, ear_size_x, ear_size_y, angle)
     pass
 
-draw_face(canvas_width/2, canvas_height/2, canvas_width*0.4, canvas_height*0.4)
+draw_face(canvas_width/2, canvas_height/2, canvas_width*0.4, canvas_height*0.4, angle=random.uniform(0, 360))
+#smile(canvas_width/2, canvas_height/2, canvas_width*0.4, canvas_height*0.4, canvas_width*0.01, random.randint(4, 10), "red", "white", (5,5), "black", 0)
+#canvas.show()
+#input("Press Enter to continue...")
 piece = canvas.tobytes()
+
