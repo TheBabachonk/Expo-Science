@@ -18,6 +18,12 @@ running = True
 rejectbuttoncolour = (255, 0, 0)
 acceptbuttoncolour = (0, 255, 0)
 save_dir = "saved_faces"
+floor_mat = [
+    (-300, 400, 3.0),
+    (300,  400, 3.0),
+    (300,  400, 5.0),
+    (-300, 400, 5.0)
+]
 
 if not os.path.exists(save_dir):
     os.makedirs(save_dir)
@@ -63,15 +69,20 @@ while running:
             if event.button == 1:
                 if rejectbutton.collidepoint(event.pos):
                     main.clear_canvas()
-                    main.draw_face(main.canvas_width/2, main.canvas_height/2, main.canvas_width*0.4, main.canvas_height*0.4, angle=0)
-                    #main.draw_body(main.canvas_width/2, main.canvas_height/2, main.canvas_width*0.4, main.canvas_height*0.4, main.random_texture_picker(r"Assets\Textures"))
+                    main.draw_face(main.canvas_width/2, main.canvas_height/2, main.canvas_width*0.4, main.canvas_height*0.4, angle=0, cx=None, cy=None, skintone=None, texture=random.choice([main.random_texture_picker(r"Assets\Textures"), None]))
+                    #main.draw_square(100, main.canvas_height/2, 100, 100, "blue", (5,5), "black", 0, None, None, None, True, main.canvas_width/2, main.canvas_height/2, floor_mat)
+                    #main.one_perspective_room(main.canvas_width/2, main.canvas_height/2, 100, 100, linecolour="black", linet=(5,5)) 
+                    #main.draw_body(550, 500, 100, 100)
                     piece = pil_to_pygame(main.canvas)
                     pass
                 elif acceptbutton.collidepoint(event.pos):
                     save_image_with_dialog(main.canvas)
                     main.clear_canvas()
-                    main.draw_face(main.canvas_width/2, main.canvas_height/2, main.canvas_width*0.4, main.canvas_height*0.4, angle=0)
+                    main.draw_face(main.canvas_width/2, main.canvas_height/2, main.canvas_width*0.4, main.canvas_height*0.4, angle=0, cx=None, cy=None, skintone=None, texture=random.choice([main.random_texture_picker(r"Assets\Textures"), None]))
                     #main.draw_body(main.canvas_width/2, main.canvas_height/2, main.canvas_width*0.4, main.canvas_height*0.4, main.random_texture_picker(r"Assets\Textures"))
+                    #main.draw_square(100, main.canvas_height/2, 100, 100, "blue", (5,5), "black", 0, None, None, None, True, main.canvas_width/2, main.canvas_height/2, floor_mat)
+                    #main.one_perspective_room(main.canvas_width/2, main.canvas_height/2, 100, 100, linecolour="black", linet=(5,5))
+                    #main.draw_body(random.randint(50, 550), 500, 100, 100)
                     piece = pil_to_pygame(main.canvas)
                     pass
                 if closebutton.collidepoint(event.pos):

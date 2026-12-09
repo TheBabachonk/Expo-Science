@@ -483,34 +483,59 @@ def draw_eye(x, y, height, width, irirs_h, iris_w, eyec, irisc, linet, linecolou
     draw_curved_line(eix, y, efx, y, [(x, ecy2)], eyec, linet, linecolour, angle, cx, cy, texture)
     draw_circular_shape(x,y, irirs_h, iris_w, irisc, linet, linecolour, angle, cx, cy, texture)
 
-def draw_square(x,y,width, height, squarecolour, linet, linecolour=None, angle=0, cx=None, cy=None, texture=None):
+def draw_square(x,y,width, height, squarecolour, linet, linecolour=None, angle=0, cx=None, cy=None, texture=None, perspective=False, vx=None, vy=None, quad_points=None):
     if cx is None and cy is None:
         cx, cy = x, y
-    stress = get_stress(x, y)
-    if stress < 0.5:
-        half_w = width / 2
-        half_h = height / 2
-    else:
-        half_w = (width / 2) * 1#random.uniform(0.5, 1.5)
-        half_h = (height / 2) * 1#random.uniform(0.5, 1.5)
-    x1 = x - half_w
-    x2 = x + half_w
-    y1 = y - half_h
-    y2 = y + half_h
-    points = [(x1, y1), (x2, y1), (x2, y2), (x1, y2)]
-    final_points = rotate_polygon(points, angle, cx, cy)
+    if perspective and quad_points is not None:
+        canvas_points = []
+        for X, Y, Z in quad_points:
+            if Z == 0:
+                continue
 
-    fill_colour(final_points, squarecolour, stress, texture=texture)
-    if texture is None:
-        natural_line(final_points[0][0], final_points[0][1], final_points[1][0], final_points[1][1], linecolour, random.randint(*linet), 0)
-        natural_line(final_points[1][0], final_points[1][1], final_points[2][0], final_points[2][1], linecolour, random.randint(*linet), 0)
-        natural_line(final_points[2][0], final_points[2][1], final_points[3][0], final_points[3][1], linecolour, random.randint(*linet), 0)
-        natural_line(final_points[3][0], final_points[3][1], final_points[0][0], final_points[0][1], linecolour, random.randint(*linet), 0)
+            screen_x = vx + (X / Z)
+            screen_y = vy + (Y / Z)
+            canvas_points.append((screen_x, screen_y))
+        avg_x = sum(p[0] for p in canvas_points) / 4
+        avg_y = sum(p[1] for p in canvas_points) / 4
+        fill_colour(canvas_points, squarecolour, get_stress(avg_x, avg_y), texture=texture)
+
+        for i in range(4):
+            p1 = canvas_points[i]
+            p2 = canvas_points[(i + 1) % 4]
+            
+            if texture is None:
+                natural_line(p1[0], p1[1], p2[0], p2[1], linecolour, random.randint(*linet), 0)
+            else:
+                textured_line(p1[0], p1[1], p2[0], p2[1], texture, linecolour, random.randint(*linet), 0)
+        pass
     else:
-        textured_line(final_points[0][0], final_points[0][1], final_points[1][0], final_points[1][1], texture, linecolour, random.randint(*linet), 0)
-        textured_line(final_points[1][0], final_points[1][1], final_points[2][0], final_points[2][1], texture, linecolour, random.randint(*linet), 0)
-        textured_line(final_points[2][0], final_points[2][1], final_points[3][0], final_points[3][1], texture, linecolour, random.randint(*linet), 0)
-        textured_line(final_points[3][0], final_points[3][1], final_points[0][0], final_points[0][1], texture, linecolour, random.randint(*linet), 0)
+        stress = get_stress(x, y)
+        if stress < 0.5:
+            half_w = width / 2
+            half_h = height / 2
+        else:
+            half_w = (width / 2) * 1#random.uniform(0.5, 1.5)
+            half_h = (height / 2) * 1#random.uniform(0.5, 1.5)
+        x1 = x - half_w
+        x2 = x + half_w
+        y1_l = y - half_h
+        y2_l = y + half_h
+        y1_r = y - (half_h)
+        y2_r = y + (half_h)
+        points = [(x1, y1_l), (x2, y1_r), (x2, y2_r), (x1, y2_l)]
+        final_points = rotate_polygon(points, angle, cx, cy)
+
+        fill_colour(final_points, squarecolour, stress, texture=texture)
+        if texture is None:
+            natural_line(final_points[0][0], final_points[0][1], final_points[1][0], (final_points[1][1]), linecolour, random.randint(*linet), 0)
+            natural_line(final_points[1][0], (final_points[1][1]), final_points[2][0], (final_points[2][1]), linecolour, random.randint(*linet), 0)
+            natural_line(final_points[2][0], (final_points[2][1]), final_points[3][0], final_points[3][1], linecolour, random.randint(*linet), 0)
+            natural_line(final_points[3][0], final_points[3][1], final_points[0][0], final_points[0][1], linecolour, random.randint(*linet), 0)
+        else:
+            textured_line(final_points[0][0], final_points[0][1], final_points[1][0], (final_points[1][1]), texture, linecolour, random.randint(*linet), 0)
+            textured_line(final_points[1][0], (final_points[1][1]), final_points[2][0], (final_points[2][1]), texture, linecolour, random.randint(*linet), 0)
+            textured_line(final_points[2][0], (final_points[2][1]), final_points[3][0], (final_points[3][1]), texture, linecolour, random.randint(*linet), 0)
+            textured_line(final_points[3][0], (final_points[3][1]), final_points[0][0], final_points[0][1], texture, linecolour, random.randint(*linet), 0)
 
 def draw_cross(x, y, width, height, linet, linecolour=None, angle=0, cx=None, cy=None, texture=None):
     half_w = width / 2
@@ -861,8 +886,8 @@ def open_circular_mouth(x, y, radiusx, radiusy, lipt, lipc, teethc, linet, nteet
         ctx = midpoint_x + (x - midpoint_x) * random.uniform(0.1, 0.8)
         cty = midpoint_y + (y - midpoint_y) * random.uniform(0.1, 0.8)
 
-        draw_curved_line(point[0], point[1], nextpoint[0], nextpoint[1], [ctx, cty], teethc, linet, linecolour, angle, cx, cy, texture)
-    
+        draw_curved_line(point[0], point[1], nextpoint[0], nextpoint[1], [(ctx, cty)], teethc, linet, linecolour, angle, cx, cy, texture)
+
 def draw_face(x,y, sx, sy, angle, cx=None, cy=None, skintone=None, texture=None):
     if cx is None or cy is None:
         cx, cy = x, y
@@ -892,7 +917,7 @@ def draw_face(x,y, sx, sy, angle, cx=None, cy=None, skintone=None, texture=None)
     if texture == None:
         linet = (max(1, int(5 * linet_m)), max(1, int(5 * linet_m)))
     else:
-        linet = (max(1, int(20 * linet_m)), max(1, int(20 * linet_m)))
+        linet = (max(1, int(5* linet_m)), max(1, int(10* linet_m)))
     linecolour = "black"
     skintone_options = [random_colour(skintones)] if skintone is None else [skintone]
     liptone_options = [random_colour(liptones)]
@@ -935,7 +960,7 @@ def draw_face(x,y, sx, sy, angle, cx=None, cy=None, skintone=None, texture=None)
         if texture == None:
             linet = (max(1, int(5 * linet_m)), max(1, int(5 * linet_m)))
         else:
-            linet = (max(1, int(20 * linet_m)), max(1, int(20 * linet_m)))
+            linet = (max(1, int(10 * linet_m)), max(1, int(10 * linet_m)))
         mouths.append(lambda x,y,sizex,sizey, angle: random_image_picker(r"Assets\Bodyparts\Mouth", x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex, sizey, angle, cx, cy))
         noses.append(lambda x, y, sizex, sizey, angle: random_image_picker(r"Assets\Bodyparts\Nose", x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex, sizey, angle, cx, cy))
         eyes.append(lambda x, y, sizex, sizey, angle: random_image_picker(r"Assets\Bodyparts\Eyes", x+offset(sizex, offset_range), y+offset(sizey, offset_range), sizex, sizey, angle, cx, cy))
@@ -954,7 +979,7 @@ def draw_face(x,y, sx, sy, angle, cx=None, cy=None, skintone=None, texture=None)
         if texture == None:
             linet = (max(1, int(5 * linet_m)), max(1, int(5 * linet_m)))
         else:
-            linet = (max(1, int(20 * linet_m)), max(1, int(20 * linet_m)))
+            linet = (max(1, int(10 * linet_m)), max(1, int(10 * linet_m)))
         skintone_options.remove(skintone_options[0])
         liptone_options.remove(liptone_options[0])
         teethtones_options.remove(teethtones_options[0])
@@ -967,7 +992,7 @@ def draw_face(x,y, sx, sy, angle, cx=None, cy=None, skintone=None, texture=None)
         if texture == None:
             linet = (max(1, int(5 * linet_m)), max(1, int(5 * linet_m)))
         else:
-            linet = (max(1, int(20 * linet_m)), max(1, int(20 * linet_m)))
+            linet = (max(1, int(10 * linet_m)), max(1, int(10 * linet_m)))
         skintone_options.append(random_colour(skintones))
         skintone_options.append(random_colour(all_colours))
         liptone_options.append(random_colour(liptones))
@@ -1150,10 +1175,43 @@ def draw_body(x, y, sizex, sizey, texture=None):
     foot(Lfootx, Lfooty, sizex*0.1, sizey*0.1, pose_data["Left_Foot"], False)
     pass
 
+def one_perspective_room(x, y, height_x, height_y, linecolour=None, linet=(5,5)):
+    x1, y1 = x - height_x/2, y - height_y/2
+    x2, y2 = x + height_x/2, y + height_y/2
+
+    draw_square(x, y, height_x, height_y, None, linet, linecolour, 0, x, y)
+    z = 0.1
+
+    fplx1 = x1/-z
+    fply1= y1/-z
+    fplx2 = x2/z
+    fply2 = y1/z
+    natural_line(x1, y1, fplx1, fply1, linecolour, 5, 0, x, y)
+    natural_line(x2, y1, fplx2, fply1, linecolour, 5, 0, x, y)
+    natural_line(x1, y2, fplx1, fply2, linecolour, 5, 0, x, y)
+    natural_line(x2, y2, fplx2, fply2, linecolour, 5, 0, x, y)
+    pass
+
+
 #angle = random.uniform(0, 360)
 #print(angle)
+poster_points = [
+    (-300, -100, 1.0), # Top-Front (X=-300 left, Y=-100 up, Z=1.0 close)
+    (-300,  100, 1.0), # Bottom-Front
+    (-300,  100, 3.0), # Bottom-Back (Z=3.0 pushed deep into the room)
+    (-300, -100, 3.0)  # Top-Back
+]
 
-draw_face(canvas_height/2, canvas_width/2, canvas_width*0.4, canvas_height*0.4, angle=0, texture=random_texture_picker(r"Assets\Textures"))
+floor_mat = [
+    (-300, 400, 3.0),
+    (300,  400, 3.0),
+    (300,  400, 5.0),
+    (-300, 400, 5.0)
+]
+
+#draw_face(canvas_height/2, canvas_width/2, canvas_width*0.4, canvas_height*0.4, angle=0, texture=random_texture_picker(r"Assets\Textures"))
+draw_square(100, canvas_height/2, 100, 100, "blue", (5,5), "black", 0, None, None, None, True, canvas_width/2, canvas_height/2, floor_mat)
+one_perspective_room(canvas_width/2, canvas_height/2, 100, 100, linecolour="black", linet=(5,5))  
 #smile(canvas_width/2, canvas_height/2, canvas_width*0.4, canvas_height*0.4, canvas_width*0.01, random.randint(4, 10), "red", "white", (5,5), "black", 0, None, None, random_texture_picker(r"Assets\Textures"))
 #random_image_picker(r"Assets\Bodyparts\Eyes", canvas_width/2, canvas_height/2, canvas_width*0.4, canvas_height*0.4, angle)
 #draw_hand(canvas_width/2, canvas_height/2, canvas_width*0.4, canvas_height*0.4, "pink", (20,20), False, "black", 45, None, None)
@@ -1162,12 +1220,12 @@ draw_face(canvas_height/2, canvas_width/2, canvas_width*0.4, canvas_height*0.4, 
 #open_mouth(300, 300, 200, 200, 30, 'red', "white", (5,5), 6, "black", 0, None, None, random_texture_picker(r"Assets\Textures"))
 #open_circular_mouth(300, 300, 200, 200, 30, 'red', "white", (5,5), 6, "black", 0, None, None)
 #random_image_picker(r"Assets\Bodyparts\Ears", canvas_width/2, canvas_height/2, canvas_width*0.4, canvas_height*0.4, angle=0)
-#draw_body(canvas_width/2, canvas_height/2, canvas_width*0.4, canvas_height*0.4)
+draw_body(550, 500, 100, 100)
 #textured_line(50, 50, 550, 50, random_texture_picker(r"Assets\Textures"), colour="red", linerange=5, angle=0, cx=None, cy=None)
 #draw_nose(canvas_width/2, canvas_height/2, canvas_width*0.4, canvas_height*0.4, random_colour(color.skintones), (5,5), False, "black", 0, None, None, random_texture_picker(r"Assets\Textures"))
 #draw_circular_shape(400, 300, 50, 50, "blue")
 #open_circular_mouth(400, 300, 50, 50, 10, "red", "yellow", (5,5), 80, "black")
 #draw_curved_line(50, 50, 550, 50, [(150, 200), (300, 50), (450, 200)], "red", (5,5), "black", 0, None, None, None)
-canvas.show()
-input("Press Enter to continue...")
+#canvas.show()
+#input("Press Enter to continue...")
 piece = canvas.tobytes()
